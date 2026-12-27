@@ -1,6 +1,6 @@
 # 贡献指南 Contributing
 
-感谢你愿意让日序变得更好！欢迎 Issue 建议、Bug 反馈与 Pull Request。
+感谢你愿意让日序手记变得更好！欢迎 Issue 建议、Bug 反馈与 Pull Request。
 
 ## 提建议 / 报 Bug
 - 先搜一下已有 [Issues](https://github.com/yuwenlei9/rixu/issues)，避免重复。
@@ -22,4 +22,4 @@
 - 余额等敏感信息只出现在 AI 界面，不进正式界面。
 
 ## 许可证
-贡献即表示同意你的贡献以本项目 [CC BY-NC 4.0](LICENSE)（非商业）条款发布；商用授权请通过 Issue 联系作者。名称「日序/Rixu」、图标与陪伴形象「小序」不在授权范围内。
+贡献即表示同意你的贡献以本项目 [CC BY-NC 4.0](LICENSE)（非商业）条款发布；商用授权请通过 Issue 联系作者。名称「日序手记/Rixu」、图标与陪伴形象「小序」不在授权范围内。

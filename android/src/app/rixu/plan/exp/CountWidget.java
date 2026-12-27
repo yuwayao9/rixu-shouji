@@ -85,7 +85,7 @@ public class CountWidget extends AppWidgetProvider {
 
     private static void fillHero(Context ctx, RemoteViews rv, JSONObject o) {
         String icon = o.optString("icon", "⏳");
-        String title = o.optString("title", "日序倒计时");
+        String title = o.optString("title", "日序手记倒计时");
         String date = o.optString("date", "");
         boolean up = "up".equals(o.optString("mode", "down"));
         long days = liveDays(o);
@@ -95,7 +95,7 @@ public class CountWidget extends AppWidgetProvider {
                 && !title.endsWith("就是今天") && !title.endsWith("今天开始")) title = title + suffix;
         rv.setTextViewText(idOf(ctx, "wTitle"), icon + " " + title);
         rv.setTextViewText(idOf(ctx, "wDays"), String.valueOf(Math.abs(days)));
-        String sub = date.isEmpty() ? "日序 · 点开看全部" : "目标日 " + date;
+        String sub = date.isEmpty() ? "日序手记 · 点开看全部" : "目标日 " + date;
         rv.setTextViewText(idOf(ctx, "wSub"), sub);
     }
 

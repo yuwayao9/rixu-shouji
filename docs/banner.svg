@@ -8,8 +8,7 @@
 <rect x="110" y="86" width="118" height="118" rx="34" fill="#2563eb"/>
 <rect x="136" y="112" width="34" height="13" rx="6" fill="#93c5fd"/>
 <path d="M136 150 L162 178 L202 118" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="262" y="178" font-family="'Noto Serif CJK SC',serif" font-size="96" font-weight="700" fill="#292524">日序</text>
-<text x="472" y="178" font-family="system-ui,sans-serif" font-size="46" font-weight="700" fill="#2563eb">Rixu</text>
+<text x="262" y="178" font-family="'Noto Serif CJK SC',serif" font-size="96" font-weight="700" fill="#292524">日序手记</text>
 <text x="114" y="272" font-family="'Noto Serif CJK SC',serif" font-size="38" fill="#44403c">高效 · 简洁可靠 · 可玩性高</text>
 <text x="114" y="322" font-family="system-ui,sans-serif" font-size="25" fill="#78716c">Offline-first daily planner · Android + Windows · BYOK AI</text>
 <g font-family="'Noto Serif CJK SC',serif" font-size="24" fill="#44403c" text-anchor="middle">

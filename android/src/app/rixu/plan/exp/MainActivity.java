@@ -6,6 +6,7 @@ import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.RemoteInput;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -76,7 +77,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         instance = this;
-        Notifier.ensureChannel(this);
+        // 4.5.1：通知点击冷启动时，渠道/闹钟恢复出任何异常都不许拖垮界面启动
+        try { Notifier.ensureChannel(this); } catch (Exception ignored) {}
         // 3.6.2：闹钟要响先得有通知权限，进应用就申请（系统只弹一次授权框）
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -84,7 +86,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
         }
         // 打开应用时恢复全部闹钟登记（系统清理/更新后自愈）
-        AlarmScheduler.rescheduleAll(this);
+        try { AlarmScheduler.rescheduleAll(this); } catch (Exception ignored) {}
         setupEdgeToEdge();
         handleIntent(getIntent());
 
@@ -101,7 +103,16 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        // 4.3.2：覆盖升级后清 WebView 缓存，避免吃旧版 index.html（真机截图仍是旧样式的根源之一）
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("rixu", MODE_PRIVATE);
+            int vc = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            if (sp.getInt("cacheClearedFor", 0) != vc) {
+                webView.clearCache(true);
+                sp.edit().putInt("cacheClearedFor", vc).apply();
+            }
+        } catch (Exception ignored) {}
         if (android.os.Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
         CookieManager.getInstance().setAcceptCookie(true);
 
@@ -209,21 +220,75 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void appendPending(String cmd) {
+        if (cmd == null || cmd.isEmpty()) return;
+        String old = prefs().getString("pending", "");
+        prefs().edit().putString("pending",
+                old == null || old.isEmpty() ? cmd : old + "\n" + cmd).apply();
+    }
+
     private void handleIntent(Intent intent) {
         if (intent == null) return;
+        // 4.5.1：通知点击路径全程兜底，任何异常都不许让应用闪退
+        try { handleIntentInner(intent); } catch (Exception ignored) {}
+    }
+
+    private void handleIntentInner(Intent intent) {
         if (intent.getBooleanExtra("alarmstop", false)) AlarmService.stopRinging(this);
-        String pending = null;
+        // 4.4.1 通知按钮直达：完成/打卡/延后当场执行
+        // 4.5.1：执行完留在应用里看 toast 结果，不再自动退回（旧版 autoBack
+        // 让应用点完 1.2 秒自己消失，用户看到的就是闪退；旧通知自带的
+        // autoBack extra 在这里直接忽略，更新后点旧通知也不会再退）
+        String cmd = intent.getStringExtra("cmd");
+        if (cmd != null && !cmd.isEmpty()) {
+            appendPending(cmd);
+            AlarmService.stopRinging(this);
+            int nid = intent.getIntExtra("nid", 0);
+            if (nid != 0) {
+                NotificationManager nm = (NotificationManager)
+                        getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(nid);
+            }
+        }
+        // 常驻通知一句话加任务（RemoteInput，本地解析）
+        try {
+            Bundle results = RemoteInput.getResultsFromIntent(intent);
+            if (results != null) {
+                CharSequence text = results.getCharSequence("rixu_add_text");
+                if (text != null && !text.toString().trim().isEmpty()) {
+                    appendPending("addtask:" + text.toString().trim());
+                }
+            }
+        } catch (Exception ignored) {}
         if (Intent.ACTION_SEND.equals(intent.getAction())) {
             String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-            if (text != null && !text.isEmpty()) pending = "share:" + text;
+            if (text != null && !text.isEmpty()) appendPending("share:" + text);
         } else if (intent.hasExtra("open")) {
             String open = intent.getStringExtra("open");
-            if (open != null && !open.isEmpty()) pending = open;
+            if (open != null && !open.isEmpty()) appendPending(open);
         } else if (intent.getBooleanExtra("quick", false)) {
-            pending = "quick";
+            appendPending("quick");
         }
-        if (pending != null) {
-            prefs().edit().putString("pending", pending).apply();
+        // 冷启动时页面（1.3MB 单文件）可能还没加载完、flowReady 未就绪，
+        // nativePull 会直接返回、pending 留在队列里。分段重试拉取，
+        // 保证完成/延后/打卡/加任务在本次打开就执行并 toast 显示，
+        // 不用等下次打开。拉取本身幂等：队列空了 nativePull 无事发生。
+        boolean hasPending = (cmd != null && !cmd.isEmpty())
+                || intent.hasExtra("open")
+                || intent.getBooleanExtra("quick", false)
+                || Intent.ACTION_SEND.equals(intent.getAction())
+                || "app.rixu.plan.exp.NOTIF_ADD".equals(intent.getAction());
+        if (hasPending) {
+            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            for (long delay : new long[]{400, 1200, 2500}) {
+                h.postDelayed(() -> {
+                    try {
+                        if (webView != null && !isFinishing()) {
+                            webView.evaluateJavascript("try{nativePull()}catch(e){}", null);
+                        }
+                    } catch (Exception ignored) {}
+                }, delay);
+            }
         }
     }
 
@@ -240,7 +305,7 @@ public class MainActivity extends Activity {
                     }
                     return "";
                 case "rixu.notify":
-                    Notifier.show(this, notifySeq++, "日序", payload, null);
+                    Notifier.show(this, notifySeq++, "日序手记", payload, null);
                     return "";
                 case "rixu.alarm":
                     return alarm(payload);
@@ -276,8 +341,11 @@ public class MainActivity extends Activity {
                 case "rixu.fluidstatus":
                     return fluidStatus();
                 case "rixu.fluidsettings":
-                    openFluidSettings();
-                    return "";
+                    return openFluidSettings();
+                case "rixu.appsettings":
+                    return openAppDetails();
+                case "rixu.notifsettings":
+                    return openNotifSettings();
                 case "rixu.fluidtest":
                     Notifier.showFocus(this, "running", "流体云测试",
                             System.currentTimeMillis() + 5 * 60000, 300, 300);
@@ -295,8 +363,7 @@ public class MainActivity extends Activity {
                 case "rixu.calexport":
                     return CalendarSync.readExport(this);
                 case "rixu.autostart":
-                    openAutostartSettings();
-                    return "";
+                    return openAutostartSettings();
                 case "rixu.alarmstop":
                     AlarmService.stopRinging(this);
                     return "ok";
@@ -304,8 +371,7 @@ public class MainActivity extends Activity {
                     openExactAlarmSettings();
                     return "";
                 case "rixu.battery":
-                    openBatterySettings();
-                    return "";
+                    return openBatterySettings();
                 case "rixu.alarmsound":
                     prefs().edit().putBoolean("alarmSound", "1".equals(payload)).apply();
                     if (!"1".equals(payload)) AlarmService.stopRinging(this);
@@ -327,11 +393,16 @@ public class MainActivity extends Activity {
                     return vaultGet();
                 case "rixu.vaultset":
                     return vaultSet(payload);
+                case "rixu.pinned":
+                    Notifier.pinnedFromJson(this, payload);
+                    return "ok";
                 case "rixu.vaultclear":
                     vaultClear();
                     return "ok";
                 default:
-                    if (cmd.startsWith("rixu.")) {
+                    // 仅白名单格式走文件导出；未知命令绝不弹文件管理
+                    // （4.3.9 前 rixu.pinned 落入此处，每分钟弹保存对话框）
+                    if (cmd.matches("rixu\\.(export|json|md|text|txt|ics|calendar|png|jpg|jpeg|webp|bmp|csv)")) {
                         exportFile(cmd.substring("rixu.".length()), payload);
                     }
                     return "";
@@ -504,10 +575,10 @@ public class MainActivity extends Activity {
         long sec = 60;
         try { sec = Long.parseLong(payload.trim()); } catch (Exception ignored) {}
         if (sec <= 0) {
-            AlarmService.ring(this, 999, "", "日序闹钟自检：听到铃声说明响铃链路正常");
+            AlarmService.ring(this, 999, "", "日序手记闹钟自检：听到铃声说明响铃链路正常");
         } else {
             AlarmScheduler.schedule(this, 999, System.currentTimeMillis() + sec * 1000,
-                    "", "日序闹钟自检：1 分钟测试到点");
+                    "", "日序手记闹钟自检：1 分钟测试到点");
         }
         return "ok";
     }
@@ -585,34 +656,34 @@ public class MainActivity extends Activity {
         switch (fmt) {
             case "export":
             case "json":
-                name = "日序备份.json"; mime = "application/json";
+                name = "日序手记备份.json"; mime = "application/json";
                 bytes = payload.getBytes(StandardCharsets.UTF_8); break;
             case "md":
-                name = "日序日记.md"; mime = "text/markdown";
+                name = "日序手记日记.md"; mime = "text/markdown";
                 bytes = payload.getBytes(StandardCharsets.UTF_8); break;
             case "text":
             case "txt":
-                name = "日序.txt"; mime = "text/plain";
+                name = "日序手记.txt"; mime = "text/plain";
                 bytes = payload.getBytes(StandardCharsets.UTF_8); break;
             case "ics":
             case "calendar":
-                name = "日序提醒.ics"; mime = "text/calendar";
+                name = "日序手记提醒.ics"; mime = "text/calendar";
                 bytes = payload.getBytes(StandardCharsets.UTF_8); break;
             case "png":
-                name = "日序.png"; mime = "image/png";
+                name = "日序手记.png"; mime = "image/png";
                 bytes = Base64.decode(payload, Base64.DEFAULT); break;
             case "jpg":
             case "jpeg":
-                name = "日序.jpg"; mime = "image/jpeg";
+                name = "日序手记.jpg"; mime = "image/jpeg";
                 bytes = Base64.decode(payload, Base64.DEFAULT); break;
             case "webp":
-                name = "日序.webp"; mime = "image/webp";
+                name = "日序手记.webp"; mime = "image/webp";
                 bytes = Base64.decode(payload, Base64.DEFAULT); break;
             case "bmp":
-                name = "日序.bmp"; mime = "image/bmp";
+                name = "日序手记.bmp"; mime = "image/bmp";
                 bytes = Base64.decode(payload, Base64.DEFAULT); break;
             default:
-                name = "日序." + fmt; mime = "application/octet-stream";
+                name = "日序手记." + fmt; mime = "application/octet-stream";
                 bytes = payload.getBytes(StandardCharsets.UTF_8); break;
         }
         pendingExportBytes = bytes;
@@ -673,6 +744,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (instance == this) instance = null;
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -696,22 +768,47 @@ public class MainActivity extends Activity {
             NotificationChannel ch = nm == null ? null : nm.getNotificationChannel(Notifier.CH_FOCUS2);
             o.put("channel", ch == null ? -1 : ch.getImportance());
             o.put("manufacturer", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER);
+            o.put("model", Build.MODEL == null ? "" : Build.MODEL);
+            o.put("fullscreen", Build.VERSION.SDK_INT < 34
+                    || (nm != null && nm.canUseFullScreenIntent()));
+            try {
+                Class<?> sp = Class.forName("android.os.SystemProperties");
+                java.lang.reflect.Method get = sp.getMethod("get", String.class, String.class);
+                o.put("oplusrom", String.valueOf(get.invoke(null, "ro.build.version.oplusrom", "")));
+                o.put("coloros", String.valueOf(get.invoke(null, "ro.coloros.version.display", "")));
+            } catch (Exception ignored) {}
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
-    private void openFluidSettings() {
-        // Android 16 实时活动/提升通知设置页；ColorOS 不支持时退到应用通知设置
+    private String openFluidSettings() {
+        // Android 16 实时活动/提升通知设置页；ColorOS 不支持时逐级退到通知设置/应用详情，
+        // 并把实际打开的页面告诉页面端，避免「点了没反应/启用失败」无反馈。
         try {
             Intent i = new Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS");
             i.putExtra("android.provider.extra.APP_PACKAGE", getPackageName());
             startActivity(i);
-            return;
+            return "promotion";
         } catch (Exception ignored) {}
+        String r = openNotifSettings();
+        if (!"fail".equals(r)) return r;
+        return openAppDetails();
+    }
+    private String openNotifSettings() {
         try {
             Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
             i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
             startActivity(i);
+            return "notif";
         } catch (Exception ignored) {}
+        return "fail";
+    }
+    private String openAppDetails() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            return "details";
+        } catch (Exception ignored) {}
+        return "fail";
     }
     private String alarmStatus() {
         try {
@@ -752,35 +849,44 @@ public class MainActivity extends Activity {
         }
     }
     // ColorOS 等国产系统自启动管理（被杀后闹钟/开机恢复的前提），找不到入口退应用详情
-    private void openAutostartSettings() {
+    private String openAutostartSettings() {
+        // 各 ROM 自启动管理入口（ColorOS/OPlus/一加/小米/华为/vivo/三星），逐个试，
+        // 全部失败退应用详情页并明确告知页面端走手动路径，不再静默失败。
         String[][] tries = {
             {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
             {"com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"},
+            {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+            {"com.oplus.safecenter", "com.oplus.safecenter.startupapp.StartupAppListActivity"},
+            {"com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"},
             {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
             {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"},
             {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+            {"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"},
         };
         for (String[] t : tries) {
             try {
                 Intent i = new Intent();
                 i.setComponent(new ComponentName(t[0], t[1]));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
-                return;
+                return "autostart:" + t[0];
             } catch (Exception ignored) {}
         }
-        try {
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:" + getPackageName())));
-        } catch (Exception ignored) {}
+        return openAppDetails();
     }
-    private void openBatterySettings() {
+    private String openBatterySettings() {
         try {
             startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                     Uri.parse("package:" + getPackageName())));
+            return "battery";
         } catch (Exception e) {
-            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
-            catch (Exception ignored) {}
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                return "batteryList";
+            } catch (Exception ignored) {}
         }
+        return openAppDetails();
     }
     private void openFullScreenSettings() {
         try {
@@ -821,7 +927,7 @@ public class MainActivity extends Activity {
             Intent launch = new Intent(this, MainActivity.class);
             launch.setAction(Intent.ACTION_MAIN);
             ShortcutInfo info = new ShortcutInfo.Builder(this, "rixu-custom-icon")
-                    .setShortLabel("日序").setLongLabel("日序")
+                    .setShortLabel("日序手记").setLongLabel("日序手记")
                     .setIcon(Icon.createWithBitmap(bmp)).setIntent(launch).build();
             return sm.requestPinShortcut(info, null) ? "ok" : "";
         } catch (Exception e) { return ""; }

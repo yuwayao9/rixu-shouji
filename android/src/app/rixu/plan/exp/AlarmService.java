@@ -42,7 +42,7 @@ public class AlarmService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int slot;
     private String open = "";
-    private String title = "日序提醒";
+    private String title = "日序手记提醒";
     private int notifId;
 
     public static void ring(Context ctx, int slot, String open, String title) {
@@ -50,7 +50,7 @@ public class AlarmService extends Service {
         i.setAction(ACT_RING);
         i.putExtra("slot", slot);
         i.putExtra("open", open == null ? "" : open);
-        i.putExtra("title", title == null ? "日序提醒" : title);
+        i.putExtra("title", title == null ? "日序手记提醒" : title);
         try {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
             else ctx.startService(i);
@@ -76,14 +76,14 @@ public class AlarmService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACT_RING : intent.getAction();
         if (ACT_STOP.equals(action)) {
-            stopEverything();
+            try { stopEverything(); } catch (Exception ignored) {}
             stopSelf();
             return START_NOT_STICKY;
         }
         if (ACT_SNOOZE.equals(action)) {
             long at = System.currentTimeMillis() + 10 * 60_000L;
-            AlarmScheduler.schedule(this, slot, at, open, title);
-            stopEverything();
+            try { AlarmScheduler.schedule(this, slot, at, open == null ? "" : open, title == null ? "日序手记提醒" : title); } catch (Exception ignored) {}
+            try { stopEverything(); } catch (Exception ignored) {}
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -92,7 +92,7 @@ public class AlarmService extends Service {
             open = intent.getStringExtra("open");
             if (open == null) open = "";
             title = intent.getStringExtra("title");
-            if (title == null || title.isEmpty()) title = "日序提醒";
+            if (title == null || title.isEmpty()) title = "日序手记提醒";
         }
         notifId = 2000 + slot;
         // 已响过的登记清掉（延后/重复登记由页面 nativeSync 重新排）
@@ -151,15 +151,22 @@ public class AlarmService extends Service {
         boolean vibPref = AlarmScheduler.prefs(this).getBoolean("alarmVibrate", true);
         Notification.Builder b = new Notification.Builder(this, vibPref ? Notifier.CH_ALARM2 : Notifier.CH_ALARM_SILENT)
                 .setSmallIcon(Notifier.smallIcon(this))
-                .setContentTitle(count ? "日序倒计时" : "日序闹钟提醒")
-                .setContentText(title)
-                .setStyle(new Notification.BigTextStyle().bigText(title))
+                .setLargeIcon(Notifier.largeIcon(this))
+                .setContentTitle(title)
+                .setContentText(count ? "倒数日到了 · 点开看详情" : "到时间了 · 点开进任务界面")
+                .setStyle(new Notification.BigTextStyle()
+                        .bigText(count ? "倒数日到了 · 点开看详情" : "到时间了 · 点开进任务界面，按钮直接处理")
+                        .setBigContentTitle(title)
+                        .setSummaryText(count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒"))
                 .setContentIntent(contentPi)
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
+                .setSubText(count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒")
+                .setColor(Notifier.colorOf(habit, count))
                 .setDeleteIntent(servicePi(ACT_STOP, notifId * 10 + 9));
+        // 不上岛（yun 2026-12-28）：响铃中常驻通知即可，停止响铃/完成按钮处理
         // 全屏提醒默认开（设置里可关）；系统未授权时自动退化为横幅
         boolean fullPref = AlarmScheduler.prefs(this).getBoolean("alarmFull", true);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -167,10 +174,18 @@ public class AlarmService extends Service {
         if (fullPref && canFull) b.setFullScreenIntent(contentPi, true);
 
         b.addAction(actionPi("停止响铃", ACT_STOP, notifId * 10 + 1));
-        if (slot != 900) b.addAction(actionPi("延后 10 分钟", ACT_SNOOZE, notifId * 10 + 2));
         if (!itemId.isEmpty() && !count) {
-            if (habit) b.addAction(Notifier.action(this, notifId * 10 + 3, "打卡", "habitdone:" + itemId, notifId));
-            else b.addAction(Notifier.action(this, notifId * 10 + 3, "完成", "taskdone:" + itemId, notifId));
+            // 完成/打卡/延后直达页面当场执行（延后会改任务时间并重新登记闹钟）
+            if (habit) {
+                b.addAction(Notifier.action(this, notifId * 10 + 3, "✓ 打卡", "habitdone:" + itemId, notifId));
+                b.addAction(Notifier.action(this, notifId * 10 + 2, "延后 1 小时", "habitsnooze60:" + itemId + "|" + title, notifId));
+            }
+            else {
+                b.addAction(Notifier.action(this, notifId * 10 + 3, "✓ 完成", "taskdone:" + itemId, notifId));
+                b.addAction(Notifier.action(this, notifId * 10 + 2, "删除任务", "taskdelete:" + itemId, notifId));
+            }
+        } else if (slot != 900) {
+            b.addAction(actionPi("延后 10 分钟", ACT_SNOOZE, notifId * 10 + 2));
         }
         return b.build();
     }
@@ -262,13 +277,15 @@ public class AlarmService extends Service {
     }
 
     private void stopEverything() {
-        handler.removeCallbacksAndMessages(null);
+        try { handler.removeCallbacksAndMessages(null); } catch (Exception ignored) {}
         stopSound();
         try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) {}
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
         try { stopForeground(true); } catch (Exception ignored) {}
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (nm != null && notifId != 0) nm.cancel(notifId);
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null && notifId != 0) nm.cancel(notifId);
+        } catch (Exception ignored) {}
     }
 
     @Override

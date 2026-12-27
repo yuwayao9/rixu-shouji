@@ -11,7 +11,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         int slot = intent.getIntExtra("slot", 0);
         String open = intent.getStringExtra("open");
         String title = intent.getStringExtra("title");
-        if (title == null || title.isEmpty()) title = "日序提醒";
+        if (title == null || title.isEmpty()) title = "日序手记提醒";
         AlarmService.ring(context, slot, open, title);
     }
 }

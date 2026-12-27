@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="日序 Rixu — 高效、简洁可靠、可玩性高" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="日序手记 — 高效、简洁可靠、可玩性高" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuwenlei9/rixu?style=flat-square&color=2563eb"></a>
@@ -14,13 +14,15 @@
 <p align="center"><b>一款完全可自定义、离线优先的每日计划软件</b><br>
 任务 · 倒计时 · 习惯 · 日记 · 便签 · 农历日历 · 番茄钟 · AI 助手，一个应用装下</p>
 
+<p align="center"><small>原名「日序」，2026-12-27 起改名「日序手记」（与更早发布的同名应用区分）；包名与数据不变，覆盖升级数据保留。当前版本 <b>4.5.3</b>。</small></p>
+
 <p align="center">
   <a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="下载 Android APK" src="https://img.shields.io/badge/%E2%AC%87%20Android%20APK-%E4%B8%8B%E8%BD%BD-2563eb?style=for-the-badge"></a>
   <a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="下载 Windows 安装包" src="https://img.shields.io/badge/%E2%AC%87%20Windows-%E4%B8%8B%E8%BD%BD-10b981?style=for-the-badge"></a>
   <a href="src/index.html"><img alt="单文件网页版" src="https://img.shields.io/badge/%E7%BD%91%E9%A1%B5%E7%89%88-%E5%8D%95%E6%96%87%E4%BB%B6-f59e0b?style=for-the-badge"></a>
 </p>
 
-| ✨ 为什么选日序 | |
+| ✨ 为什么选日序手记 | |
 |---|---|
 | 🚀 **高效** | 随口就记、一步创建，自然语言解析「明早八点取药」；今日首屏一眼看全 |
 | 🔒 **简洁可靠** | 离线可用、无后端无账号，数据在自己手里；加密备份、密钥进系统密钥库 |
@@ -37,7 +39,7 @@
 </p>
 <p align="center"><img src="screenshots/desktop.png" width="82%" alt="电脑今日页"></p>
 
-> 截图全部使用示例数据，不含真实任务与账户余额。素材来源见 [docs/ASSETS.md](docs/ASSETS.md)。当前版本 **4.0.0**（build 40000，schema v7）。
+> 截图全部使用示例数据，不含真实任务与账户余额。素材来源见 [docs/ASSETS.md](docs/ASSETS.md)。当前版本 **4.1.0**（build 40100，schema v7）。
 
 ## 功能一览
 
@@ -56,7 +58,7 @@
 ### 日历与农历
 - 月 / 周双视图，离线内置农历（1900–2100）、干支生肖、二十四节气、传统节日、2026–2027 法定节假日与调休（其他年份显示传统节日与节气）。
 - 黄历宜忌可选（默认关，仅供参考）；点日期看详情、一键加倒计时。
-- 系统日历同步：安卓写入专用日历「日序」带系统提醒，与应用闹钟双保险；电脑端 ICS 导入 / 导出。
+- 系统日历同步：安卓写入专用日历「日序手记」带系统提醒，与应用闹钟双保险；电脑端 ICS 导入 / 导出。
 
 ### 习惯、日记、便签
 - 习惯：全年 365 天热力图、任意日期补记、CSV 导出、统计卡；打卡不搞愧疚惩罚，休息不扣分、不断签清零。
@@ -94,10 +96,10 @@
 ## 安装
 
 ### Android
-下载 Release 里的 `Rixu-4.0.0.apk`，传到手机点开安装；覆盖升级直接装新版，数据保留。提示未知来源时允许本次安装即可。包名 `app.rixu.plan.exp`，自签名，未上架应用商店。**安装包未做商业代码签名，安装时出现未知来源 / 安全提示属正常现象**；请只从本仓库 Release 下载，并自行核对来源。
+下载 Release 里的 `日序手记-4.5.3.apk`，传到手机点开安装；覆盖升级直接装新版，数据保留。提示未知来源时允许本次安装即可。包名 `app.rixu.plan.exp`，自签名，未上架应用商店。**安装包未做商业代码签名，安装时出现未知来源 / 安全提示属正常现象**；请只从本仓库 Release 下载，并自行核对来源。
 
 ### Windows
-下载 Release 里的 `日序安装包.exe`，双击按中文向导安装（当前用户目录，无需管理员），自动建桌面与开始菜单快捷方式，带卸载程序。覆盖升级保数据。**安装包未签名，Windows SmartScreen 出现安全提示属正常现象**；确认文件来自本仓库 Release 后，选「更多信息 → 仍要运行」。需要 Edge WebView2 Runtime。
+下载 Release 里的 `日序手记-安装包-4.5.3.exe`，双击按中文向导安装（当前用户目录，无需管理员），自动建桌面与开始菜单快捷方式，带卸载程序。覆盖升级保数据。**安装包未签名，Windows SmartScreen 出现安全提示属正常现象**；确认文件来自本仓库 Release 后，选「更多信息 → 仍要运行」。需要 Edge WebView2 Runtime。
 
 ### 下载校验（SHA256）
 
@@ -105,9 +107,8 @@
 
 | 文件 | SHA256 |
 |---|---|
-| `Rixu-4.0.0.apk` | `fd7a76d3e7d4ec539d1ac10183c24338c229cabeed2d62c5de59377ecc912ff4` |
-| `Rixu-Setup-4.0.0.exe` | `ddcb5519d5304c38d997b6ea77e6d3549779b317fe8550ad1c114dad439dbc00` |
-| `日序安装包.exe` | `020c2d692d49d411d972d652268714f30421e33553055694984c62646b936e42` |
+| `日序手记-4.5.3.apk` | `d2b9178ccb20ffe2482a65df17a6cef63d2126c3c8a8e93a8ac30342f5145969` |
+| `日序手记-安装包-4.5.3.exe` | `978134b511b76e97a4285ae69736c84592a592e91d1b3dc0c33ce84ed01e2463` |
 
 ### 网页 / 单文件
 `src/index.html` 是唯一源文件，单文件离线可用，浏览器直接打开即可（数据按浏览器存储隔离；换版本前先导出备份）。
@@ -125,7 +126,7 @@
 | 保持唤醒（WAKE_LOCK） | 响铃期间不息屏中断 | 提醒响铃时 |
 | 振动（VIBRATE） | 提醒振动 | 提醒触发时（可单独关） |
 | 开机自启（RECEIVE_BOOT_COMPLETED） | 开机后恢复已登记的提醒 | 设备重启后 |
-| 日历读写（READ / WRITE_CALENDAR） | 写入专用日历「日序」做系统提醒双保险 | 仅你开启系统日历同步时 |
+| 日历读写（READ / WRITE_CALENDAR） | 写入专用日历「日序手记」做系统提醒双保险 | 仅你开启系统日历同步时 |
 
 不申请通讯录、定位、短信、通话记录、相机、麦克风等权限。Windows 版无系统权限申请（当前用户目录安装，无需管理员）；网页版仅在你点开时请求浏览器通知权限。隐私细节见 [PRIVACY.md](PRIVACY.md)，安全与下载校验见 [SECURITY.md](SECURITY.md)。
 
@@ -153,7 +154,7 @@
 - **3.6.4** 农历节气节假日、双首要任务、模块折叠、响铃振动开关。
 - **3.6.2** 闹钟时钟级提醒、Days Matter 倒计时、系统日历同步、模块化布局、流体云。
 - **3.6.1** 倒计时模块（学 GitHub 开源项目设计）、桌面小部件。
-- **3.6.0** 正式改名「日序」，NSIS 安装包、蓝勾图标、通知岛。
+- **3.6.0** 正式改名「日序手记」，NSIS 安装包、蓝勾图标、通知岛。
 - 更早：3.5.x 五主题、模块深度、BYOK、权限中心；3.5.2 信息架构与今日 / 清单分工。
 
 ## 路线图
@@ -173,7 +174,7 @@
 
 ## 许可证
 
-本项目采用 [CC BY-NC 4.0](LICENSE)（署名—非商业性使用）许可证。允许个人及非商业用途使用、修改和分享（须署名）；**未经作者 yun (yuwenlei9) 事前书面同意，禁止任何商业使用**，包括销售、收费服务或商业产品集成。**商用授权**请通过本仓库 Issues 联系作者（标题注明「商用授权」），未达成书面协议前不授予任何商业权利。**名称「日序」/「Rixu」、应用图标与陪伴形象「尤诺」不在授权范围内**，再分发的派生版本须更换名称与图标、不得暗示作者背书。欢迎提 Issue 反馈。
+本项目采用 [CC BY-NC 4.0](LICENSE)（署名—非商业性使用）许可证。允许个人及非商业用途使用、修改和分享（须署名）；**未经作者 yun (yuwenlei9) 事前书面同意，禁止任何商业使用**，包括销售、收费服务或商业产品集成。**商用授权**请通过本仓库 Issues 联系作者（标题注明「商用授权」），未达成书面协议前不授予任何商业权利。**名称「日序手记」/「Rixu」、应用图标与陪伴形象「尤诺」不在授权范围内**，再分发的派生版本须更换名称与图标、不得暗示作者背书。欢迎提 Issue 反馈。
 
 ## 致谢
 

@@ -12,7 +12,7 @@ namespace RixuExp;
 
 internal static class Program
 {
-    private const string WindowTitle = "日序";
+    private const string WindowTitle = "日序手记";
     private static Mutex? _mutex;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -101,7 +101,7 @@ internal sealed class MainForm : Form
 
     private void SetupTray()
     {
-        var openItem = new ToolStripMenuItem("打开日序");
+        var openItem = new ToolStripMenuItem("打开日序手记");
         openItem.Click += (_, _) => ShowMainWindow();
         var quickItem = new ToolStripMenuItem("快捷记录 (Ctrl+Alt+R)");
         quickItem.Click += (_, _) => ShowQuickRecord();
@@ -122,7 +122,7 @@ internal sealed class MainForm : Form
         _trayMenu.Items.Add(exitItem);
 
         _tray.Icon = TrayIconFactory.CreateIcon();
-        _tray.Text = "日序";
+        _tray.Text = "日序手记";
         _tray.ContextMenuStrip = _trayMenu;
         _tray.Visible = true;
         _tray.DoubleClick += (_, _) => ShowMainWindow();
@@ -166,7 +166,7 @@ internal sealed class MainForm : Form
             string? we = candidates.FirstOrDefault(d => d.Length > 0 && Directory.Exists(d));
             if (we == null)
             {
-                MessageBox.Show("没检测到 Wallpaper Engine 安装。请先在 Steam 安装并运行一次 Wallpaper Engine，再点这个菜单。", "日序", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("没检测到 Wallpaper Engine 安装。请先在 Steam 安装并运行一次 Wallpaper Engine，再点这个菜单。", "日序手记", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             string proj = Path.Combine(we, "projects", "myprojects", "rixu-younuo");
@@ -175,9 +175,9 @@ internal sealed class MainForm : Form
             string img = Path.Combine(assets, "younuo-outfits", "cream-sweater.png");
             if (File.Exists(img)) File.Copy(img, Path.Combine(proj, "younuo.png"), true);
             File.WriteAllText(Path.Combine(proj, "project.json"),
-                "{\"title\":\"日序 · 尤诺\",\"type\":\"web\",\"file\":\"index.html\",\"preview\":\"younuo.png\",\"description\":\"尤诺陪伴壁纸（日序导出）\",\"general\":{\"properties\":{}}}");
+                "{\"title\":\"日序手记 · 尤诺\",\"type\":\"web\",\"file\":\"index.html\",\"preview\":\"younuo.png\",\"description\":\"尤诺陪伴壁纸（日序手记导出）\",\"general\":{\"properties\":{}}}");
             File.WriteAllText(Path.Combine(proj, "index.html"),
-                "<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:linear-gradient(160deg,#26337a,#8b7fd4)}img{position:fixed;right:4vw;bottom:0;height:92vh;object-fit:contain;filter:drop-shadow(0 18px 40px rgba(0,0,0,.35))}.t{position:fixed;left:5vw;top:8vh;color:#fff;font:600 42px system-ui}.s{position:fixed;left:5vw;top:calc(8vh + 60px);color:#e6e2ff;font:20px system-ui}</style><div class=t>日序 · 尤诺</div><div class=s>星辰、思考、陪伴、灵感</div><img src=younuo.png>");
+                "<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:linear-gradient(160deg,#26337a,#8b7fd4)}img{position:fixed;right:4vw;bottom:0;height:92vh;object-fit:contain;filter:drop-shadow(0 18px 40px rgba(0,0,0,.35))}.t{position:fixed;left:5vw;top:8vh;color:#fff;font:600 42px system-ui}.s{position:fixed;left:5vw;top:calc(8vh + 60px);color:#e6e2ff;font:20px system-ui}</style><div class=t>日序手记 · 尤诺</div><div class=s>星辰、思考、陪伴、灵感</div><img src=younuo.png>");
             string exe = Path.Combine(we, "wallpaper64.exe");
             if (!File.Exists(exe)) exe = Path.Combine(we, "wallpaper32.exe");
             bool applied = false;
@@ -186,12 +186,12 @@ internal sealed class MainForm : Form
                 try { System.Diagnostics.Process.Start(exe, "-control openWallpaper -file \"" + Path.Combine(proj, "project.json") + "\""); applied = true; } catch { }
             }
             MessageBox.Show(applied
-                ? "已导出并尝试应用「日序 · 尤诺」壁纸。若没切换，在 Wallpaper Engine 里选「我的壁纸」中的日序 · 尤诺。"
-                : "已导出到 Wallpaper Engine 我的壁纸：「日序 · 尤诺」，在 Wallpaper Engine 里点选应用。", "日序", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ? "已导出并尝试应用「日序手记 · 尤诺」壁纸。若没切换，在 Wallpaper Engine 里选「我的壁纸」中的日序手记 · 尤诺。"
+                : "已导出到 Wallpaper Engine 我的壁纸：「日序手记 · 尤诺」，在 Wallpaper Engine 里点选应用。", "日序手记", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show("导出失败：" + ex.Message, "日序", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("导出失败：" + ex.Message, "日序手记", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -272,7 +272,7 @@ internal sealed class MainForm : Form
             MessageBox.Show(
                 "WebView2 初始化失败，可能是本机缺少 Microsoft Edge WebView2 Runtime。\n" +
                 "请到微软官网下载安装 WebView2 Runtime 后重试。\n\n" + ex.Message,
-                "日序", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "日序手记", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -310,14 +310,14 @@ internal sealed class MainForm : Form
                 string rest = msg["notify:open:".Length..];
                 int bar = rest.IndexOf('|');
                 string dest = bar >= 0 ? rest[..bar] : rest;          // t:<id> / h:<id>
-                string text = bar >= 0 ? rest[(bar + 1)..] : "日序提醒";
+                string text = bar >= 0 ? rest[(bar + 1)..] : "日序手记提醒";
                 _pendingOpen = "open:" + dest;
-                _tray.ShowBalloonTip(8000, "日序", text, ToolTipIcon.Info);
+                _tray.ShowBalloonTip(8000, "日序手记", text, ToolTipIcon.Info);
             }
             else if (msg.StartsWith("notify:", StringComparison.Ordinal))
             {
                 _pendingOpen = null;
-                _tray.ShowBalloonTip(8000, "日序", msg["notify:".Length..], ToolTipIcon.Info);
+                _tray.ShowBalloonTip(8000, "日序手记", msg["notify:".Length..], ToolTipIcon.Info);
             }
             else if (msg.StartsWith("save:", StringComparison.Ordinal))
             {
@@ -408,7 +408,7 @@ internal sealed class MainForm : Form
         if (nl < 0) return;
         string fileName = payload[..nl].Trim();
         string content = payload[(nl + 1)..];
-        if (fileName.Length == 0) fileName = "日序导出.txt";
+        if (fileName.Length == 0) fileName = "日序手记导出.txt";
 
         string ext = Path.GetExtension(fileName).ToLowerInvariant();
         using var dlg = new SaveFileDialog
@@ -456,7 +456,7 @@ internal sealed class MainForm : Form
             // summary 解析失败时保留上一次
         }
         _nextItem.Text = "下一项提醒：" + _summaryNext;
-        string tip = "日序\n下一项：" + _summaryNext;
+        string tip = "日序手记\n下一项：" + _summaryNext;
         _tray.Text = tip.Length > 120 ? tip[..120] : tip;
     }
 
@@ -483,7 +483,7 @@ internal sealed class MainForm : Form
         var hint = new Label
         {
             Dock = DockStyle.Bottom,
-            Text = "回车发送到日序，Esc 取消",
+            Text = "回车发送到日序手记，Esc 取消",
             ForeColor = Color.Gray,
             TextAlign = ContentAlignment.MiddleCenter,
         };
@@ -621,7 +621,7 @@ internal static class VaultStore
 
 internal static class TrayIconFactory
 {
-    // 晨光日序图标（与 exe/apk/favicon 同图，内嵌 app.png）
+    // 晨光日序手记图标（与 exe/apk/favicon 同图，内嵌 app.png）
     public static Icon CreateIcon()
     {
         try

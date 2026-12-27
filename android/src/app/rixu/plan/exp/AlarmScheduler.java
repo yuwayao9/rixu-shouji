@@ -117,7 +117,7 @@ public final class AlarmScheduler {
                 if (epoch <= now) { p.edit().remove(key).apply(); continue; }
                 scheduleRaw(ctx, slot, epoch,
                         parts.length > 1 ? parts[1] : "",
-                        parts.length > 2 ? parts[2] : "日序提醒");
+                        parts.length > 2 ? parts[2] : "日序手记提醒");
                 n++;
             } catch (Exception ignored) {
             }

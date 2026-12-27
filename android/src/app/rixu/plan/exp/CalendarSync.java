@@ -15,14 +15,14 @@ import java.util.TimeZone;
 
 /**
  * 系统日历同步（3.6.2，可选权限）：
- * - 在系统日历里建专用本地日历「日序」，任务/倒计时全量同步进去，
+ * - 在系统日历里建专用本地日历「日序手记」，任务/倒计时全量同步进去，
  *   带系统提醒（与应用闹钟双保险，系统日历通知也会响）。
  * - 全量替换：每次同步先删带 rixu-sync: 标记的旧事件再写入，幂等不重复。
- * - 读取：未来 60 天其他日历事件（排除日序专用日历），供应用内查看/转任务。
+ * - 读取：未来 60 天其他日历事件（排除日序手记专用日历），供应用内查看/转任务。
  * - 权限可选：没授权时所有方法返回状态，不崩、不强求。
  */
 public final class CalendarSync {
-    private static final String CAL_NAME = "日序";
+    private static final String CAL_NAME = "日序手记";
     private static final String MARK = "rixu-sync:";
 
     private CalendarSync() {}
@@ -102,7 +102,7 @@ public final class CalendarSync {
                 boolean allDay = e.optBoolean("allDay", false);
                 ContentValues v = new ContentValues();
                 v.put(CalendarContract.Events.CALENDAR_ID, calId);
-                v.put(CalendarContract.Events.TITLE, e.optString("title", "日序提醒"));
+                v.put(CalendarContract.Events.TITLE, e.optString("title", "日序手记提醒"));
                 v.put(CalendarContract.Events.DESCRIPTION, MARK + e.optString("uid", String.valueOf(i)));
                 v.put(CalendarContract.Events.DTSTART, start);
                 v.put(CalendarContract.Events.DTEND, Math.max(end, start + 60000));
@@ -126,7 +126,7 @@ public final class CalendarSync {
         }
     }
 
-    /** 读取未来 60 天其他日历事件（排除日序专用日历），JSON 数组字符串 */
+    /** 读取未来 60 天其他日历事件（排除日序手记专用日历），JSON 数组字符串 */
     public static String read(Context ctx) { return readRange(ctx, 0, 60, 100); }
 
     /** 导出用：过去 30 天到未来 365 天系统待办/事件（含地点备注），上限 500 */

@@ -18,5 +18,6 @@ public class BootReceiver extends BroadcastReceiver {
         Notifier.ensureChannels(context);
         AlarmScheduler.rescheduleAll(context);
         CountWidget.refreshAll(context);
+        Notifier.restorePersistent(context);
     }
 }

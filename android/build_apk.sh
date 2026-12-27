@@ -1,5 +1,5 @@
 #!/bin/bash
-# 日序 Android APK 打包（无 Gradle：javac + d8 + aapt2 + zipalign + apksigner）
+# 日序手记 Android APK 打包（无 Gradle：javac + d8 + aapt2 + zipalign + apksigner）
 # 用法（在仓库根目录或 android/ 下均可）：
 #   ANDROID_JAR=/path/to/android-36/android.jar \
 #   BUILD_TOOLS=/path/to/build-tools \
