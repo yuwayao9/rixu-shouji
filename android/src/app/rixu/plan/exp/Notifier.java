@@ -17,13 +17,15 @@ import android.app.AlarmManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
  * 通知（yun 2026-12-28：只有专注计时上岛，其他常驻）：
- * - 重要任务 = 常驻 ongoing 通知，按钮完成/删除/关闭常驻，不上岛；
+ * - 重要任务 = 常驻 ongoing 通知（4.7.6 按钮完成/稍后10分钟/打开），不上岛；
+ * - 今日剩余 = 常驻 InboxStyle 全列表，按钮打开清单/完成第一件/关闭常驻；
  * - 专注计时进行中 = ongoing 进度通知 + Live Update/流体云提升请求
- *   （promote 只在 showFocus 调用）+ 倒计时 + 暂停/继续/结束；
+ *   （不用上岛，常驻）+ 倒计时 + 暂停/继续/结束；
  * - 任务/习惯提醒、闹钟兜底不上岛；
  * - 到点提醒/闹钟兜底为普通通知，可滑掉，按钮直接处理。
  * - 任务/习惯提醒带「完成/打卡」「延后 10 分钟」动作，动作经
@@ -33,13 +35,20 @@ import org.json.JSONObject;
 public final class Notifier {
     public static final String CH_FOCUS = "rixu_focus";
     public static final String CH_FOCUS2 = "rixu_focus2";
-    public static final String CH_TASKS = "rixu_tasks";
-    public static final String CH_HABITS = "rixu_habits";
+    public static final String CH_TASKS = "rixu_tasks2";
+    public static final String CH_TASKS_OLD = "rixu_tasks";
+    public static final String CH_HABITS = "rixu_habits2";
+    public static final String CH_HABITS_OLD = "rixu_habits";
     public static final String CH_ALARM = "rixu_alarm";
     public static final String CH_ALARM2 = "rixu_alarm2";
     public static final String CH_ALARM_SILENT = "rixu_alarm_silent";
     public static final int FOCUS_ID = 4001;
     public static final int PINNED_ID = 4002;
+    // 4.7.6：今日剩余常驻（与重要任务常驻分开两条）；后台守护前台服务通知
+    public static final String CH_TODAY = "rixu_today";
+    public static final String CH_KEEPALIVE = "rixu_keepalive";
+    public static final int TODAY_ID = 4003;
+    public static final int KEEPALIVE_ID = 4004;
     private static final String GROUP = "rixu";
 
     private Notifier() {}
@@ -66,7 +75,14 @@ public final class Notifier {
         if (largeIconCache != null) return largeIconCache;
         try {
             int id = ctx.getResources().getIdentifier("ic_launcher", "mipmap", ctx.getPackageName());
-            if (id != 0) largeIconCache = BitmapFactory.decodeResource(ctx.getResources(), id);
+            if (id != 0) {
+                Bitmap full = BitmapFactory.decodeResource(ctx.getResources(), id);
+                /* 5.0.1：大图标降到 128px，原图整张进通知 parcel 又慢又吃内存 */
+                if (full != null && full.getWidth() > 128) {
+                    largeIconCache = Bitmap.createScaledBitmap(full, 128, 128, true);
+                    if (largeIconCache != full) full.recycle();
+                } else largeIconCache = full;
+            }
         } catch (Exception ignored) {}
         return largeIconCache;
     }
@@ -75,9 +91,14 @@ public final class Notifier {
         return habit ? 0xFF2E9E6B : count ? 0xFF3A7BFF : 0xFFF0643C;
     }
 
+    private static volatile boolean channelsEnsured = false;
     public static void ensureChannels(Context ctx) {
+        /* 5.0.1：渠道每进程只建一次。此前每次发通知都 delete+create 多个渠道
+           （多次系统 IPC），通知一到就卡；渠道建好后系统持久化，无需重复。 */
+        if (channelsEnsured) return;
         NotificationManager nm = nm(ctx);
         if (nm == null) return;
+        channelsEnsured = true;
         // 专注常驻渠道（旧 rixu_focus 已删；同 id 重建只更新名称/描述）
         try { nm.deleteNotificationChannel(CH_FOCUS); } catch (Exception ignored) {}
         {
@@ -89,11 +110,20 @@ public final class Notifier {
             ch.enableVibration(false);
             nm.createNotificationChannel(ch);
         }
+        // 4.7.1 系统级明显：任务/习惯换新渠道（旧渠道重要性被系统/用户改低后
+        // 程序改不回来），高重要性=横幅弹出+声音+震动+锁屏可见
+        try { nm.deleteNotificationChannel(CH_TASKS_OLD); } catch (Exception ignored) {}
         if (nm.getNotificationChannel(CH_TASKS) == null) {
             NotificationChannel ch = new NotificationChannel(
                     CH_TASKS, "任务提醒", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("日序手记任务到点提醒，可直接完成或延后");
+            ch.setDescription("任务到点横幅弹出，可直接完成或延后");
             ch.enableVibration(true);
+            ch.setVibrationPattern(new long[]{0, 350, 150, 350});
+            ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            try { ch.setBypassDnd(true); } catch (Exception ignored) {}
             nm.createNotificationChannel(ch);
         }
         // 3.6.2：旧闹钟渠道可能被系统/用户改过声音且渠道创建后不可改，
@@ -120,10 +150,37 @@ public final class Notifier {
             try { ch.setBypassDnd(true); } catch (Exception ignored) {}
             nm.createNotificationChannel(ch);
         }
+        try { nm.deleteNotificationChannel(CH_HABITS_OLD); } catch (Exception ignored) {}
         if (nm.getNotificationChannel(CH_HABITS) == null) {
             NotificationChannel ch = new NotificationChannel(
-                    CH_HABITS, "习惯提醒", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("日序手记习惯打卡提醒，可直接打卡");
+                    CH_HABITS, "习惯提醒", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("习惯到点横幅弹出，可直接打卡");
+            ch.enableVibration(true);
+            ch.setVibrationPattern(new long[]{0, 250, 120, 250});
+            ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            try { ch.setBypassDnd(true); } catch (Exception ignored) {}
+            nm.createNotificationChannel(ch);
+        }
+        // 4.7.6 今日常驻 / 后台守护：低重要性静默常驻，不横幅不响铃
+        if (nm.getNotificationChannel(CH_TODAY) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_TODAY, "今日清单常驻", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("今日剩余任务常驻列表，展开看全部，可直接完成第一件");
+            ch.setShowBadge(false);
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            nm.createNotificationChannel(ch);
+        }
+        if (nm.getNotificationChannel(CH_KEEPALIVE) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_KEEPALIVE, "后台提醒守护", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("开启后台守护时常驻：本地闹钟与常驻通知保活（无推送通道）");
+            ch.setShowBadge(false);
+            ch.setSound(null, null);
+            ch.enableVibration(false);
             nm.createNotificationChannel(ch);
         }
     }
@@ -139,25 +196,62 @@ public final class Notifier {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** 深链 Intent：page=notes/record/photo/edit/list，MainActivity 转发给 WebView（不 reload）。 */
+    public static Intent pageIntent(Context ctx, String page, String noteId, String act) {
+        Intent intent = new Intent(ctx, MainActivity.class);
+        intent.setAction("app.rixu.plan.exp.OPEN_PAGE");
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (page != null && !page.isEmpty()) intent.putExtra("page", page);
+        if (noteId != null && !noteId.isEmpty()) intent.putExtra("noteId", noteId);
+        if (act != null && !act.isEmpty()) intent.putExtra("pageAction", act);
+        return intent;
+    }
+
+    /** 「打开 / 打开清单」按钮：直达 Activity（open 形如 open:t:<id>，或 page:<page>）。 */
+    public static Notification.Action openAction(Context ctx, int req, String label, String open) {
+        Icon icon = Icon.createWithResource(ctx, smallIcon(ctx));
+        Intent intent;
+        if (open != null && open.startsWith("page:")) {
+            intent = pageIntent(ctx, open.substring(5), "", "");
+        } else {
+            intent = new Intent(ctx, MainActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if (open != null && !open.isEmpty()) intent.putExtra("open", open);
+        }
+        PendingIntent pi = PendingIntent.getActivity(ctx, req, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Action.Builder(icon, label, pi).build();
+    }
+
+    /** 完整详情行：时间/地点/备注逐行不截断；无结构化字段时退回 body 原文。 */
+    static String detailLines(String time, String place, String note, String body) {
+        StringBuilder sb = new StringBuilder();
+        if (time != null && !time.isEmpty()) sb.append("时间：").append(time);
+        if (place != null && !place.isEmpty()) {
+            if (sb.length() > 0) sb.append("\n");
+            sb.append("地点：").append(place);
+        }
+        if (note != null && !note.isEmpty()) {
+            if (sb.length() > 0) sb.append("\n");
+            sb.append("备注：").append(note);
+        }
+        if (sb.length() == 0 && body != null) sb.append(body);
+        return sb.toString();
+    }
+
     public static Notification.Action action(Context ctx, int req, String label, String cmd, int nid) {
         Icon icon = Icon.createWithResource(ctx, smallIcon(ctx));
         // 4.4.1：完成/打卡/延后直达 Activity 当场执行。
         // 4.5.1：去掉 autoBack 自动退回——点完 1.2 秒应用自己消失，
         // 用户看到的就是「闪退」；冷启动时页面还没加载完 pending 甚至没执行就退了。
         // 现在点完留在应用里，页面 toast 显示结果（已完成/已延后）。
-        if (cmd.startsWith("taskdone:") || cmd.startsWith("habitdone:")
-                || cmd.startsWith("tasksnooze:") || cmd.startsWith("tasksnooze60:")
-                || cmd.startsWith("taskdelete:") || cmd.equals("pinnedoff")) {
-            Intent intent = new Intent(ctx, MainActivity.class);
-            intent.setAction("app.rixu.plan.exp.NOTIF_CMD");
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            intent.putExtra("cmd", cmd);
-            intent.putExtra("nid", nid);
-            PendingIntent pi = PendingIntent.getActivity(ctx, req, intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            return new Notification.Action.Builder(icon, label, pi).build();
-        }
+        /* 5.0.1 通知路径根治：完成/打卡/延后/关闭常驻一律走广播 ActionReceiver，
+           只写 pending + 乐观刷通知，绝不拉起 MainActivity/WebView。
+           此前这些按钮是 Activity PendingIntent，点一下就冷启动整页重渲染，
+           正是 yun 说的「有通知最卡、还闪退」。页面在前台时广播会顺手
+           applyPendingNow 当场执行；不在前台则下次打开执行，通知先消失。 */
         Intent intent = new Intent(ctx, ActionReceiver.class);
         intent.setAction("app.rixu.plan.exp.NOTIF_ACTION");
         intent.putExtra("cmd", cmd);
@@ -171,21 +265,39 @@ public final class Notifier {
     public static Notification.Action addTaskAction(Context ctx, int req) {
         RemoteInput input = new RemoteInput.Builder("rixu_add_text")
                 .setLabel("一句话加任务，如 明早八点取药").build();
-        Intent intent = new Intent(ctx, MainActivity.class);
+        /* 5.0.1：一句话加任务也走广播，不拉界面；ActionReceiver 收 RemoteInput
+           写 pending，页面下次打开/前台时解析建任务。 */
+        Intent intent = new Intent(ctx, ActionReceiver.class);
         intent.setAction("app.rixu.plan.exp.NOTIF_ADD");
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        // 4.5.1：同上，不再 autoBack 自动退回（会被看成闪退），留在应用里看结果
-        PendingIntent pi = PendingIntent.getActivity(ctx, req, intent,
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, req, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         Icon icon = Icon.createWithResource(ctx, smallIcon(ctx));
         return new Notification.Action.Builder(icon, "＋ 一句话加任务", pi)
                 .addRemoteInput(input).build();
     }
 
-    /** 4.5.3：不用上岛，任务常驻就行。promote 停用为空方法，不再请求 Live Update 提升。 */
-    public static void promote(Notification.Builder b, String shortText) {}
-    private static String shortOf(String t){ if(t==null)return ""; t=t.trim(); return t.length()>7?t.substring(0,7):t; }
+    /** 专注上岛（yun 2026-12-31 4.7.1 定版，覆盖此前不用上岛）：
+     *  Android 16 Live Update 提升请求 + 胶囊短文本（剩余时间/暂停），
+     *  ColorOS 流体云据此收纳；系统不支持或未授权时退化为常驻通知，不崩。 */
+    public static void promote(Notification.Builder b, String shortText) {
+        try {
+            if (Build.VERSION.SDK_INT >= 36) {
+                // 本地 android-36 jar 无 setRequestPromotedOngoing 公开签名：
+                // 反射调用真机 API + 写 androidx 同名 extras，双保险
+                try {
+                    b.getClass().getMethod("setRequestPromotedOngoing", boolean.class)
+                            .invoke(b, true);
+                } catch (Exception ignored) {}
+                Bundle extras = new Bundle();
+                extras.putBoolean("android.requestPromotedOngoing", true);
+                b.addExtras(extras);
+                if (shortText != null && !shortText.isEmpty()) {
+                    b.setShortCriticalText(shortText);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
 
     /** 通用即时通知（页面 rixu.notify） */
     public static void show(Context ctx, int id, String title, String body, String open) {
@@ -205,62 +317,91 @@ public final class Notifier {
         if (nm != null) nm.notify(id, n);
     }
 
-    /** 任务/习惯到点提醒：带完成/延后动作。open 形如 open:t:<id> / open:h:<id> */
+    /** 任务/习惯到点提醒：带完成/延后/打开动作。open 形如 open:t:<id> / open:h:<id>。
+     *  4.7.6：标题只放任务名（完整不截断靠 BigText 展开；收起一行截断是系统限制），
+     *  抬头小字「日序手记·任务提醒」，正文时间/地点/备注完整换行，删「删除任务」按钮。 */
     public static void showReminder(Context ctx, int id, String title, String body, String open) {
+        showReminderFull(ctx, id, title, body, open, "", "", "");
+    }
+
+    public static void showReminderFull(Context ctx, int id, String title, String body,
+                                        String open, String time, String place, String note) {
         ensureChannels(ctx);
         boolean habit = open != null && open.startsWith("open:h:");
         boolean count = open != null && open.startsWith("open:c:");
         String itemId = "";
         if (open != null && open.length() > 7) itemId = open.substring(7);
         String kind = habit ? "习惯提醒" : count ? "倒数日" : "任务提醒";
-        String detail = body + "\n点开进任务界面 · 下面按钮直接处理";
+        String detail = detailLines(time, place, note, body);
+        if (detail.isEmpty()) detail = "到时间了";
         Notification.Builder b = new Notification.Builder(ctx, habit ? CH_HABITS : CH_TASKS)
                 .setSmallIcon(smallIcon(ctx))
                 .setContentTitle(title)
-                .setContentText(body)
+                .setContentText(detail.replace("\n", " · "))
                 .setLargeIcon(largeIcon(ctx))
                 .setStyle(new Notification.BigTextStyle().bigText(detail)
-                        .setBigContentTitle(title).setSummaryText(kind))
+                        .setBigContentTitle(title).setSummaryText("日序手记·" + kind))
                 .setContentIntent(openIntent(ctx, id, open))
-                .setSubText(kind)
+                .setSubText("日序手记·" + kind)
                 .setColor(colorOf(habit, count))
                 .setCategory(Notification.CATEGORY_REMINDER)
-                // 一条一条展开不分组堆叠；普通通知可滑掉，
-                // 30 分钟自动过期，点按钮/正文即消失（常驻只有重要任务那条）
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(false)
                 .setTimeoutAfter(30 * 60 * 1000L)
                 .setAutoCancel(true);
         if (!itemId.isEmpty() && !count) {
             if (habit) {
                 b.addAction(action(ctx, id * 10 + 1, "✓ 打卡", "habitdone:" + itemId, id));
-                b.addAction(action(ctx, id * 10 + 2, "延后 1 小时", "habitsnooze60:" + itemId + "|" + body, id));
-                b.addAction(action(ctx, id * 10 + 3, "✕ 关闭", "notifclose", id));
+                b.addAction(action(ctx, id * 10 + 2, "延后 1 小时", "habitsnooze60:" + itemId + "|" + title, id));
+                b.addAction(openAction(ctx, id * 10 + 3, "打开", open));
             } else {
                 b.addAction(action(ctx, id * 10 + 1, "✓ 完成", "taskdone:" + itemId, id));
-                b.addAction(action(ctx, id * 10 + 2, "延后 10 分钟", "tasksnooze:" + itemId, id));
-                b.addAction(action(ctx, id * 10 + 3, "删除任务", "taskdelete:" + itemId, id));
+                b.addAction(action(ctx, id * 10 + 2, "稍后 10 分钟", "tasksnooze:" + itemId, id));
+                b.addAction(openAction(ctx, id * 10 + 3, "打开", open));
             }
         }
         NotificationManager nm = nm(ctx);
         if (nm != null) nm.notify(id, b.build());
     }
 
-    /** 页面 rixu.pinned 桥：重要任务常驻通知。JSON {on,id,title,body,done,total}。
-     *  4.3.9 前 Java 端缺此命令，落入默认导出分支每分钟弹文件管理——已修。 */
+    /** 页面 rixu.pinned 桥：重要任务常驻通知。
+     *  JSON {on,id,title,time,place|location,note|notes,body,done,total,
+     *        remaining:[{id,title,time}], todayOn}（旧 {on,id,title,body,done,total} 兼容）。
+     *  4.7.6：标题只放完整任务名，抬头小字「日序手记·重要任务」，正文时间/地点/备注
+     *  完整换行（BigText 展开全文；收起一行截断是系统限制），进度一行小字，
+     *  按钮完成/稍后 10 分钟/打开（删删除任务）。带 remaining 时同步刷新今日常驻。 */
     public static void pinnedFromJson(Context ctx, String payload) {
         try {
             JSONObject o = new JSONObject(payload);
             NotificationManager nm = nm(ctx);
             if (nm == null) return;
             prefs(ctx).edit().putString("pinnedPayload", payload).apply();
+            if (o.has("remaining") && o.optBoolean("todayOn", true)) {
+                JSONObject t = new JSONObject();
+                t.put("on", o.optBoolean("on", false));
+                t.put("remaining", o.optJSONArray("remaining"));
+                t.put("done", o.optInt("done", 0));
+                t.put("total", o.optInt("total", 0));
+                todayFromJson(ctx, t.toString());
+            }
             if (!o.optBoolean("on", false)) { nm.cancel(PINNED_ID); return; }
             ensureChannels(ctx);
             String id = o.optString("id", "");
+            String title = o.optString("title", o.optString("name", "重要任务"));
             int done = o.optInt("done", 0), total = Math.max(1, o.optInt("total", 1));
+            JSONArray rem = o.optJSONArray("remaining");
+            int remain = rem == null ? Math.max(0, total - done) : rem.length();
+            String progress = o.optString("progressText", "");
+            if (progress.isEmpty()) progress = "今日进度 " + done + "/" + total + " · 还剩 " + remain + " 件";
+            String detail = detailLines(o.optString("time", ""),
+                    o.optString("place", o.optString("location", "")),
+                    o.optString("note", o.optString("notes", "")),
+                    o.optString("body", ""));
+            String big = detail.isEmpty() ? progress : detail + "\n" + progress;
             Notification.Builder b = new Notification.Builder(ctx, CH_TASKS)
                     .setSmallIcon(smallIcon(ctx))
-                    .setContentTitle(o.optString("title", "重要任务"))
-                    .setContentText(o.optString("body", ""))
+                    .setContentTitle(title)
+                    .setContentText(detail.isEmpty() ? progress : detail.replace("\n", " · "))
                     .setContentIntent(openIntent(ctx, PINNED_ID, id.isEmpty() ? null : "open:t:" + id))
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
@@ -270,18 +411,77 @@ public final class Notifier {
                     .setLargeIcon(largeIcon(ctx))
                     .setProgress(total, Math.min(done, total), false)
                     .setStyle(new Notification.BigTextStyle()
-                            .bigText(o.optString("body", "") + "\n今日进度 " + done + "/" + total
-                                    + " · 按钮直接处理，「关闭常驻」清掉这条")
-                            .setBigContentTitle(o.optString("title", "重要任务"))
-                            .setSummaryText("重要任务常驻"))
-                    .setSubText("重要任务")
+                            .bigText(big)
+                            .setBigContentTitle(title)
+                            .setSummaryText(progress))
+                    .setSubText("日序手记·重要任务")
                     .setColor(0xFFF0643C);
             if (!id.isEmpty()) {
                 b.addAction(action(ctx, PINNED_ID * 10 + 1, "✓ 完成", "taskdone:" + id, PINNED_ID));
-                b.addAction(action(ctx, PINNED_ID * 10 + 2, "删除任务", "taskdelete:" + id, PINNED_ID));
+                b.addAction(action(ctx, PINNED_ID * 10 + 2, "稍后 10 分钟", "tasksnooze:" + id, PINNED_ID));
             }
-            b.addAction(action(ctx, PINNED_ID * 10 + 3, "✕ 关闭常驻", "pinnedoff", PINNED_ID));
+            b.addAction(openAction(ctx, PINNED_ID * 10 + 3, "打开",
+                    id.isEmpty() ? "page:list" : "open:t:" + id));
             nm.notify(PINNED_ID, b.build());
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 页面 rixu.today / rixu.todaypinned 桥：今日剩余常驻。
+     *  JSON {on, remaining|tasks:[{id,title,time}], done, total}。
+     *  InboxStyle 展开列全部剩余任务完整名+时间（收起一行截断是系统限制）；
+     *  按钮打开清单/完成第一件/关闭常驻（todayoff 经 pending 通知页面关开关）。 */
+    public static void todayFromJson(Context ctx, String payload) {
+        try {
+            JSONObject o = new JSONObject(payload);
+            NotificationManager nm = nm(ctx);
+            if (nm == null) return;
+            prefs(ctx).edit().putString("todayPayload", payload).apply();
+            JSONArray rem = o.optJSONArray("remaining");
+            if (rem == null) rem = o.optJSONArray("tasks");
+            if (!o.optBoolean("on", false) || rem == null || rem.length() == 0) {
+                nm.cancel(TODAY_ID);
+                return;
+            }
+            ensureChannels(ctx);
+            int done = o.optInt("done", 0);
+            int total = o.optInt("total", done + rem.length());
+            String progress = "今日进度 " + done + "/" + total + " · 还剩 " + rem.length() + " 件";
+            Notification.InboxStyle style = new Notification.InboxStyle()
+                    .setBigContentTitle("今日剩余 " + rem.length() + " 件")
+                    .setSummaryText(progress);
+            String firstId = "", firstLine = "";
+            for (int i = 0; i < rem.length(); i++) {
+                JSONObject t = rem.optJSONObject(i);
+                if (t == null) continue;
+                String time = t.optString("time", "");
+                String name = t.optString("title", t.optString("name", ""));
+                String line = time.isEmpty() ? name : time + "  " + name;
+                style.addLine(line);
+                if (firstId.isEmpty()) { firstId = t.optString("id", ""); firstLine = line; }
+            }
+            Notification.Builder b = new Notification.Builder(ctx, CH_TODAY)
+                    .setSmallIcon(smallIcon(ctx))
+                    .setContentTitle("今日剩余 " + rem.length() + " 件")
+                    .setContentText(firstLine)
+                    .setContentIntent(PendingIntent.getActivity(ctx, TODAY_ID,
+                            pageIntent(ctx, "list", "", ""),
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(false)
+                    .setCategory(Notification.CATEGORY_REMINDER)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setLargeIcon(largeIcon(ctx))
+                    .setStyle(style)
+                    .setSubText("日序手记·今日清单")
+                    .setColor(0xFFF0643C);
+            b.addAction(openAction(ctx, TODAY_ID * 10 + 1, "打开清单", "page:list"));
+            if (!firstId.isEmpty()) {
+                b.addAction(action(ctx, TODAY_ID * 10 + 2, "✓ 完成第一件", "taskdone:" + firstId, TODAY_ID));
+            }
+            b.addAction(action(ctx, TODAY_ID * 10 + 3, "✕ 关闭常驻", "todayoff", TODAY_ID));
+            nm.notify(TODAY_ID, b.build());
         } catch (Exception ignored) {
         }
     }
@@ -317,7 +517,7 @@ public final class Notifier {
                 .setSmallIcon(smallIcon(ctx))
                 .setContentTitle((running ? "专注中 · " : "已暂停 · ") + title)
                 .setContentText(running ? "还剩 " + mmss : "已暂停，还剩 " + mmss)
-                .setContentIntent(openIntent(ctx, FOCUS_ID, null))
+                .setContentIntent(openIntent(ctx, FOCUS_ID, "open:focus"))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(running)
@@ -408,12 +608,12 @@ public final class Notifier {
                 .setContentIntent(openIntent(ctx, id, open))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setSubText(count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒")
+                .setSubText("日序手记·" + (count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒"))
                 .setColor(colorOf(habit, count))
                 .setOngoing(false)
                 .setTimeoutAfter(30 * 60 * 1000L)
                 .setAutoCancel(true);
-        if (prefs(ctx).getBoolean("alarmFull", true)) {
+        if (prefs(ctx).getBoolean("alarmFull501", false)) { /* 5.0.1 全屏默认关：到点不拉界面，横幅+铃声足够；设置里开才整屏弹 */
             b.setFullScreenIntent(openIntent(ctx, id + 50000, open), true);
         }
         if (!itemId.isEmpty() && !count) {
@@ -423,8 +623,8 @@ public final class Notifier {
                 b.addAction(action(ctx, id * 10 + 3, "✕ 关闭", "notifclose", id));
             } else {
                 b.addAction(action(ctx, id * 10 + 1, "✓ 完成", "taskdone:" + itemId, id));
-                b.addAction(action(ctx, id * 10 + 2, "延后 10 分钟", "tasksnooze:" + itemId, id));
-                b.addAction(action(ctx, id * 10 + 3, "删除任务", "taskdelete:" + itemId, id));
+                b.addAction(action(ctx, id * 10 + 2, "稍后 10 分钟", "tasksnooze:" + itemId, id));
+                b.addAction(openAction(ctx, id * 10 + 3, "打开", open));
             }
         }
         NotificationManager nm = nm(ctx);
@@ -435,6 +635,10 @@ public final class Notifier {
         try {
             String pinned = prefs(ctx).getString("pinnedPayload", "");
             if (pinned != null && !pinned.isEmpty()) pinnedFromJson(ctx, pinned);
+        } catch (Exception ignored) {}
+        try {
+            String today = prefs(ctx).getString("todayPayload", "");
+            if (today != null && !today.isEmpty()) todayFromJson(ctx, today);
         } catch (Exception ignored) {}
         try {
             SharedPreferences p = prefs(ctx);

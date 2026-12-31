@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** 开机 / 应用更新 / 精确闹钟权限变更 / 改时间后恢复已登记的系统闹钟。 */
+/** 开机 / 应用更新 / 精确闹钟权限变更 / 改时间改日期后恢复闹钟、常驻通知与小组件。 */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -18,6 +18,14 @@ public class BootReceiver extends BroadcastReceiver {
         Notifier.ensureChannels(context);
         AlarmScheduler.rescheduleAll(context);
         CountWidget.refreshAll(context);
+        NotesWidget.refreshAll(context);
         Notifier.restorePersistent(context);
+        // 后台守护：仅用户已开启时尝试恢复。Android 14+ 后台启动 FGS 受限，
+        // 失败静默（KeepAliveService.start 返回 false），退化为闹钟+常驻通知，
+        // 不假装保活；ColorOS 强杀后仍可能延迟到下次打开/解锁。
+        if (KeepAliveService.enabledPref(context)
+                && !Intent.ACTION_USER_PRESENT.equals(intent == null ? "" : intent.getAction())) {
+            KeepAliveService.start(context);
+        }
     }
 }

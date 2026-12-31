@@ -12,10 +12,10 @@
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/wTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="日序倒计时" android:textSize="16sp" android:textStyle="bold"
+                android:text="日序手记倒计时" android:textSize="16sp" android:textStyle="bold"
                 android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end"/>
             <TextView android:id="@+id/wSub" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="日序" android:textSize="11.5sp" android:textColor="#D8E6FF" android:maxLines="1"/>
+                android:text="日序手记" android:textSize="11.5sp" android:textColor="#D8E6FF" android:maxLines="1"/>
         </LinearLayout>
         <TextView android:id="@+id/wDays" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="—" android:textSize="44sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
@@ -78,6 +78,6 @@
             android:text="" android:textSize="11.5sp" android:textColor="#D8E6FF"/>
     </LinearLayout>
     <TextView android:id="@+id/wEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="今天没有任务，点开日序添加" android:textSize="12.5sp" android:textColor="#D8E6FF"
+        android:text="今天没有任务，点开日序手记添加" android:textSize="12.5sp" android:textColor="#D8E6FF"
         android:paddingTop="4dp"/>
 </LinearLayout>

@@ -60,7 +60,11 @@ public class AlarmService extends Service {
         }
     }
 
+    private static volatile boolean ringing = false;
     public static void stopRinging(Context ctx) {
+        /* 5.0.1：没在响就不 startService。通知按钮/进界面到处调 stopRinging，
+           每次都拉起一个服务进程组件，是通知时卡顿的来源之一。 */
+        if (!ringing) return;
         try {
             Intent i = new Intent(ctx, AlarmService.class);
             i.setAction(ACT_STOP);
@@ -128,6 +132,7 @@ public class AlarmService extends Service {
         } catch (Exception e) {
             try { startForeground(notifId, n); } catch (Exception ignored) {}
         }
+        ringing = true;
         acquireWakeLock();
         startSound();
         startVibrate();
@@ -163,12 +168,12 @@ public class AlarmService extends Service {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
-                .setSubText(count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒")
+                .setSubText("日序手记·" + (count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒"))
                 .setColor(Notifier.colorOf(habit, count))
                 .setDeleteIntent(servicePi(ACT_STOP, notifId * 10 + 9));
         // 不上岛（yun 2026-12-28）：响铃中常驻通知即可，停止响铃/完成按钮处理
         // 全屏提醒默认开（设置里可关）；系统未授权时自动退化为横幅
-        boolean fullPref = AlarmScheduler.prefs(this).getBoolean("alarmFull", true);
+        boolean fullPref = AlarmScheduler.prefs(this).getBoolean("alarmFull501", false); /* 5.0.1 默认关 */
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         boolean canFull = Build.VERSION.SDK_INT < 34 || (nm != null && nm.canUseFullScreenIntent());
         if (fullPref && canFull) b.setFullScreenIntent(contentPi, true);
@@ -182,7 +187,7 @@ public class AlarmService extends Service {
             }
             else {
                 b.addAction(Notifier.action(this, notifId * 10 + 3, "✓ 完成", "taskdone:" + itemId, notifId));
-                b.addAction(Notifier.action(this, notifId * 10 + 2, "删除任务", "taskdelete:" + itemId, notifId));
+                b.addAction(Notifier.action(this, notifId * 10 + 2, "稍后 10 分钟", "tasksnooze:" + itemId, notifId));
             }
         } else if (slot != 900) {
             b.addAction(actionPi("延后 10 分钟", ACT_SNOOZE, notifId * 10 + 2));
@@ -219,8 +224,9 @@ public class AlarmService extends Service {
             player.setDataSource(this, uri);
             player.setLooping(true);
             player.setOnErrorListener((mp, what, extra) -> { playFallback(uri); return true; });
-            player.prepare();
-            player.start();
+            /* 5.0.1 异步 prepare：同步 prepare 在主线程解码铃声，通知到点就卡一帧/ANR */
+            player.setOnPreparedListener(mp -> { try { mp.start(); } catch (Exception ignored) {} });
+            player.prepareAsync();
         } catch (Exception e) {
             playFallback(uri);
         }
@@ -277,6 +283,7 @@ public class AlarmService extends Service {
     }
 
     private void stopEverything() {
+        ringing = false;
         try { handler.removeCallbacksAndMessages(null); } catch (Exception ignored) {}
         stopSound();
         try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) {}

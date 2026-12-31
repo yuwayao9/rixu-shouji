@@ -1,2 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="widget_desc">倒计时大数字 + 今日任务双显，可勾选完成，多尺寸可缩放</string></resources>
+<resources>
+    <string name="widget_desc">倒计时大数字 + 今日任务双显，可勾选完成，多尺寸可缩放</string>
+    <string name="widget_notes_desc">置顶便签 + 记一笔/录音/拍照/编辑，可拉伸成便签墙</string>
+    <string name="widget_notes_small_desc">单条便签 + 记一笔，可拉伸</string>
+    <string name="widget_notes_big_desc">便签墙多条一览，点条目进编辑，可拉伸</string>
+    <string name="widget_companion_desc">人形挂件：形象/名字/点击动作自选，今日剩余一览</string>
+    <string name="sc_note">记便签</string>
+    <string name="sc_note_long">记一条新便签</string>
+    <string name="sc_record">录音便签</string>
+    <string name="sc_record_long">录音记便签</string>
+    <string name="sc_photo">拍照便签</string>
+    <string name="sc_photo_long">拍照记便签</string>
+    <string name="sc_list">今日清单</string>
+    <string name="sc_list_long">打开今日清单</string>
+    <string name="tile_note_label">记一笔</string>
+</resources>

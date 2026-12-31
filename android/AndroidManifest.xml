@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="app.rixu.plan.exp" android:versionCode="10054" android:versionName="4.5.3">
+    package="app.rixu.plan.exp" android:versionCode="10091" android:versionName="5.2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -14,46 +15,81 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
-    <application android:hardwareAccelerated="true" android:label="日序手记"
+    <application android:hardwareAccelerated="true" android:largeHeap="true" android:label="日序手记"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false" android:supportsRtl="true"
         android:enableOnBackInvokedCallback="false" android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter><action android:name="android.intent.action.SEND" />
             <category android:name="android.intent.category.DEFAULT" />
             <data android:mimeType="text/plain" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.SEND_MULTIPLE" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="text/plain" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.PROCESS_TEXT" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="text/plain" /></intent-filter>
+            <!-- 深链 rixu://add-task|add-note|focus|open|page（对外接口，参数不可信只入队） -->
+            <intent-filter><action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="rixu" android:host="add-task" />
+            <data android:scheme="rixu" android:host="add-note" />
+            <data android:scheme="rixu" android:host="focus" />
+            <data android:scheme="rixu" android:host="open" />
+            <data android:scheme="rixu" android:host="page" />
+            <data android:scheme="rixu" android:host="complete-task" />
+            <data android:scheme="rixu" android:host="delete-task" />
+            <data android:scheme="rixu" android:host="update-task" />
+            <data android:scheme="rixu" android:host="delete-note" />
+            <data android:scheme="rixu" android:host="update-note" />
+            <data android:scheme="rixu" android:host="check-habit" />
+            <data android:scheme="rixu" android:host="api" /></intent-filter>
         </activity>
         <activity-alias android:name=".IconDawn" android:targetActivity=".MainActivity"
             android:label="日序手记" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
             android:enabled="true" android:exported="true">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter><action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".IconStar" android:targetActivity=".MainActivity"
             android:label="日序手记" android:icon="@mipmap/ic_star" android:roundIcon="@mipmap/ic_star"
             android:enabled="false" android:exported="true">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter><action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".IconPaper" android:targetActivity=".MainActivity"
             android:label="日序手记" android:icon="@mipmap/ic_paper" android:roundIcon="@mipmap/ic_paper"
             android:enabled="false" android:exported="true">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter><action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".IconEng" android:targetActivity=".MainActivity"
             android:label="日序手记" android:icon="@mipmap/ic_eng" android:roundIcon="@mipmap/ic_eng"
             android:enabled="false" android:exported="true">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter><action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".IconMint" android:targetActivity=".MainActivity"
             android:label="日序手记" android:icon="@mipmap/ic_mint" android:roundIcon="@mipmap/ic_mint"
             android:enabled="false" android:exported="true">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter><action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
@@ -65,12 +101,42 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_count_info" />
         </receiver>
         <receiver android:name=".ActionReceiver" android:exported="false" />
+        <receiver android:name=".NotesWidget" android:exported="true" android:label="日序手记便签">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_notes_info" />
+        </receiver>
+        <receiver android:name=".NotesWidgetSmall" android:exported="true" android:label="日序手记便签（小）">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_notes_small_info" />
+        </receiver>
+        <receiver android:name=".NotesWidgetBig" android:exported="true" android:label="日序手记便签墙">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_notes_big_info" />
+        </receiver>
+        <receiver android:name=".CompanionWidget" android:exported="true" android:label="日序手记人形挂件">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_companion_info" />
+        </receiver>
+        <service android:name=".QuickNoteTile" android:exported="true"
+            android:label="@string/tile_note_label" android:icon="@drawable/ic_stat_rixu"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="false" />
+        </service>
+        <service android:name=".KeepAliveService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="本地任务提醒守护：无推送通道时保持精确闹钟与常驻通知" />
+        </service>
+        <service android:name=".FloatingShortcutService" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" />
             <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             <action android:name="android.intent.action.TIME_SET" />
             <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            <action android:name="android.intent.action.DATE_CHANGED" />
             <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             <action android:name="android.intent.action.USER_PRESENT" /></intent-filter>

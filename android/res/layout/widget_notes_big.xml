@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 便签 4x4：便签墙（最多 6 条，点条目进编辑）+ 快捷按钮 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/nRoot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp"
+    android:background="@drawable/widget_notes_bg">
+    <TextView android:id="@+id/nHead" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="便签墙" android:textSize="13sp" android:textStyle="bold" android:textColor="#B07A3F"
+        android:maxLines="1"/>
+    <LinearLayout android:id="@+id/nRow0" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+        <TextView android:id="@+id/nNoteTitle0" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="14sp" android:textStyle="bold" android:textColor="#33302A"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/nNoteSub0" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="11.5sp" android:textColor="#7A7264"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/nRow1" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+        <TextView android:id="@+id/nNoteTitle1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="14sp" android:textStyle="bold" android:textColor="#33302A"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/nNoteSub1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="11.5sp" android:textColor="#7A7264"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/nRow2" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+        <TextView android:id="@+id/nNoteTitle2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="14sp" android:textStyle="bold" android:textColor="#33302A"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/nNoteSub2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="11.5sp" android:textColor="#7A7264"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/nRow3" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+        <TextView android:id="@+id/nNoteTitle3" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="14sp" android:textStyle="bold" android:textColor="#33302A"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/nNoteSub3" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="11.5sp" android:textColor="#7A7264"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/nRow4" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+        <TextView android:id="@+id/nNoteTitle4" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="14sp" android:textStyle="bold" android:textColor="#33302A"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/nNoteSub4" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="11.5sp" android:textColor="#7A7264"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/nRow5" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+        <TextView android:id="@+id/nNoteTitle5" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="14sp" android:textStyle="bold" android:textColor="#33302A"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/nNoteSub5" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="11.5sp" android:textColor="#7A7264"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <TextView android:id="@+id/nEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="还没有便签，点「记一笔」写第一条" android:textSize="12.5sp" android:textColor="#7A7264"
+        android:paddingTop="6dp"/>
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/nBtnNew" android:layout_width="0dp" android:layout_height="36dp"
+            android:layout_weight="1" android:gravity="center" android:text="＋ 记一笔"
+            android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFF"
+            android:background="@drawable/widget_btn_bg"/>
+        <TextView android:id="@+id/nBtnRecord" android:layout_width="0dp" android:layout_height="36dp"
+            android:layout_weight="1" android:layout_marginStart="6dp" android:gravity="center"
+            android:text="录音" android:textSize="13sp" android:textColor="#5A4632"
+            android:background="@drawable/widget_btn_bg_soft"/>
+        <TextView android:id="@+id/nBtnPhoto" android:layout_width="0dp" android:layout_height="36dp"
+            android:layout_weight="1" android:layout_marginStart="6dp" android:gravity="center"
+            android:text="拍照" android:textSize="13sp" android:textColor="#5A4632"
+            android:background="@drawable/widget_btn_bg_soft"/>
+        <TextView android:id="@+id/nBtnEdit" android:layout_width="0dp" android:layout_height="36dp"
+            android:layout_weight="1" android:layout_marginStart="6dp" android:gravity="center"
+            android:text="编辑" android:textSize="13sp" android:textColor="#5A4632"
+            android:background="@drawable/widget_btn_bg_soft"/>
+    </LinearLayout>
+</LinearLayout>

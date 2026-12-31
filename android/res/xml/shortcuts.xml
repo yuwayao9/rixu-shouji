@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 长按桌面图标快捷方式（4.7.6）：深链 rixu://page/<page>，MainActivity 解析转发 WebView -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="note_new"
+        android:enabled="true"
+        android:icon="@mipmap/ic_paper"
+        android:shortcutShortLabel="@string/sc_note"
+        android:shortcutLongLabel="@string/sc_note_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rixu://add-note"
+            android:targetPackage="app.rixu.plan.exp"
+            android:targetClass="app.rixu.plan.exp.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="note_record"
+        android:enabled="true"
+        android:icon="@mipmap/ic_star"
+        android:shortcutShortLabel="@string/sc_record"
+        android:shortcutLongLabel="@string/sc_record_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rixu://add-note?type=record"
+            android:targetPackage="app.rixu.plan.exp"
+            android:targetClass="app.rixu.plan.exp.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="note_photo"
+        android:enabled="true"
+        android:icon="@mipmap/ic_mint"
+        android:shortcutShortLabel="@string/sc_photo"
+        android:shortcutLongLabel="@string/sc_photo_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rixu://add-note?type=photo"
+            android:targetPackage="app.rixu.plan.exp"
+            android:targetClass="app.rixu.plan.exp.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="today_list"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_list"
+        android:shortcutLongLabel="@string/sc_list_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rixu://open?page=list"
+            android:targetPackage="app.rixu.plan.exp"
+            android:targetClass="app.rixu.plan.exp.MainActivity" />
+    </shortcut>
+</shortcuts>
