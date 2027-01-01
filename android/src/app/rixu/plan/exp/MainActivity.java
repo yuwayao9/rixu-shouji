@@ -547,6 +547,31 @@ public class MainActivity extends Activity {
 
     private void handleIntentInner(Intent intent) {
         if (intent.getBooleanExtra("alarmstop", false)) AlarmService.stopRinging(this);
+        /* 5.2.8 专注结束全屏拉起：亮屏+锁屏可见，页面显示大停止横幅；
+           不停铃——用户点横幅「停止提醒」/通知按钮/滑动才停 */
+        if (intent.hasExtra("focusend")) {
+            try {
+                if (Build.VERSION.SDK_INT >= 27) {
+                    setShowWhenLocked(true);
+                    setTurnScreenOn(true);
+                } else {
+                    getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                            | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+                }
+            } catch (Exception ignored) {}
+            final String ft = intent.getStringExtra("focusendtitle");
+            final String js = "try{window.showFocusEndBanner&&showFocusEndBanner("
+                    + JSONObject.quote(ft == null ? "专注结束" : ft) + ")}catch(e){}";
+            /* 冷启动页面未加载完时重试几次，横幅必须出现 */
+            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            for (long d : new long[]{0, 700, 1800, 3500}) {
+                h.postDelayed(() -> {
+                    if (webView != null && AlarmService.isRinging()) {
+                        webView.evaluateJavascript(js, null);
+                    }
+                }, d);
+            }
+        }
         // 4.4.1 通知按钮直达：完成/打卡/延后当场执行
         // 4.5.1：执行完留在应用里看 toast 结果，不再自动退回（旧版 autoBack
         // 让应用点完 1.2 秒自己消失，用户看到的就是闪退；旧通知自带的
@@ -803,6 +828,36 @@ public class MainActivity extends Activity {
                 case "rixu.focus":
                     Notifier.focusFromJson(this, payload);
                     return "";
+                case "rixu.focusend": {
+                    /* 5.2.8 前台到点也走原生强提醒（旧版只 ding 轻响）：
+                       清专注常驻后直接响 slot 900，与后台登记双路去重 */
+                    String t = "专注结束";
+                    try {
+                        JSONObject o = new JSONObject(payload == null ? "{}" : payload);
+                        t = o.optString("title", t);
+                        if (o.has("strong") || o.has("respect")) {
+                            prefs().edit()
+                                    .putBoolean("focusStrong528", o.optBoolean("strong", true))
+                                    .putBoolean("focusRespect528", o.optBoolean("respect", false))
+                                    .apply();
+                        }
+                    } catch (Exception ignored) {}
+                    Notifier.cancelFocus(this);
+                    AlarmService.ring(this, 900, "", t, System.currentTimeMillis());
+                    return "ok";
+                }
+                case "rixu.focussnooze": {
+                    String t = prefs().getString("lastRingTitle", "专注结束");
+                    if (payload != null && !payload.isEmpty()) t = payload;
+                    AlarmService.snooze(this, 900, "", t);
+                    return "ok";
+                }
+                case "rixu.focusstrong":
+                    prefs().edit().putBoolean("focusStrong528", "1".equals(payload)).apply();
+                    return "ok";
+                case "rixu.focusrespect":
+                    prefs().edit().putBoolean("focusRespect528", "1".equals(payload)).apply();
+                    return "ok";
                 case "rixu.sysalarm":
                     return sysAlarmSync(payload);
                 case "rixu.systimer":
@@ -854,7 +909,9 @@ public class MainActivity extends Activity {
                 case "rixu.autostart":
                     return openAutostartSettings();
                 case "rixu.alarmstop":
-                    AlarmService.stopRinging(this);
+                    /* 应用内停止：dismiss 专注 slot 并记 dismissed，
+                       迟到的原生登记不再复响；同时停当前响铃/震动 */
+                    AlarmService.dismiss(this, 900);
                     return "ok";
                 case "rixu.exactalarm":
                     openExactAlarmSettings();
@@ -1494,6 +1551,8 @@ public class MainActivity extends Activity {
             }
             o.put("sound", prefs().getBoolean("alarmSound", true));
             o.put("vibrate", prefs().getBoolean("alarmVibrate", true));
+            o.put("focusStrong", prefs().getBoolean("focusStrong528", true));
+            o.put("focusRespect", prefs().getBoolean("focusRespect528", false));
             o.put("dnd", nm == null ? 0 : nm.getCurrentInterruptionFilter());
             return o.toString();
         } catch (Exception e) { return "{}"; }

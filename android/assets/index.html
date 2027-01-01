@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-日序手记 5.2.0（yun 2027-01-01 01:05便签习惯同步+三图精修、01:06录音拍照太繁琐：一键录完自动保存转文字、一键拍完自动保存，其余折叠；专注卡胶囊溢出修复。原5.1.7 yun确认统计时钟版预览：今日下半便签原地展开/习惯原地打卡/专注统计圆盘原地计时不跳页，重配色暖米白白卡米胶囊暖黑键，不改其他界面，治卡崩保留。原5.1.6：yun 2027-01-01 确认恢复原 WebView 六页界面，撤原生今日/清单/设置面板与原生底栏，只留治卡崩：单页 DOM 不保活/通知广播/深链确认/日志分享/去重排序/跨天回前台刷新。原 5.0.5：yun 真机滑设置不卡、切换工具栏卡：六页 DOM 缓存保活，底栏切换只显隐不重渲染，相邻页空闲预渲染。5.0.4「一块完成吧」完全掌控三条：深链确认写入已通+本地接口读写全（快照查询/增删改入队执行）+崩溃日志一键分享复制；无公网服务器不假装云端直连，中转方案见接口说明。5.0.3 深链无令牌弹窗确认写入：无令牌深链弹窗确认后写入/有令牌直写/ISO时间拆日期/写入后跳今日清单可见。5.0.1 yun 真机「还是会闪退，卡顿。有通知的时候最明显。进界面的时候也是」：通知动作改广播不拉界面/全屏默认关/渠道只建一次/回前台不无条件重渲染/首帧轻渲染下半懒加载/nativePull 批量只渲染一次/系统退出原因落崩溃日志）
+日序手记 5.2.8 Windows 桌面版（yun 2027-01-01 批准桌面预览：侧边栏+多栏+快捷键，不复制手机界面；Android 仍 5.2.7 未动，版本号对齐说明见 CHANGELOG。原 5.2.0（yun 2027-01-01 01:05便签习惯同步+三图精修、01:06录音拍照太繁琐：一键录完自动保存转文字、一键拍完自动保存，其余折叠；专注卡胶囊溢出修复。原5.1.7 yun确认统计时钟版预览：今日下半便签原地展开/习惯原地打卡/专注统计圆盘原地计时不跳页，重配色暖米白白卡米胶囊暖黑键，不改其他界面，治卡崩保留。原5.1.6：yun 2027-01-01 确认恢复原 WebView 六页界面，撤原生今日/清单/设置面板与原生底栏，只留治卡崩：单页 DOM 不保活/通知广播/深链确认/日志分享/去重排序/跨天回前台刷新。原 5.0.5：yun 真机滑设置不卡、切换工具栏卡：六页 DOM 缓存保活，底栏切换只显隐不重渲染，相邻页空闲预渲染。5.0.4「一块完成吧」完全掌控三条：深链确认写入已通+本地接口读写全（快照查询/增删改入队执行）+崩溃日志一键分享复制；无公网服务器不假装云端直连，中转方案见接口说明。5.0.3 深链无令牌弹窗确认写入：无令牌深链弹窗确认后写入/有令牌直写/ISO时间拆日期/写入后跳今日清单可见。5.0.1 yun 真机「还是会闪退，卡顿。有通知的时候最明显。进界面的时候也是」：通知动作改广播不拉界面/全屏默认关/渠道只建一次/回前台不无条件重渲染/首帧轻渲染下半懒加载/nativePull 批量只渲染一次/系统退出原因落崩溃日志）
 视觉：A+C 混合 + 设置变体2细线 + 原版大时钟 + 节假日休/班 + 周一首周历（依据整体预览-重做.html）。
 数据兼容（以 4.6.6 源码为准）：
  - IndexedDB rixu-entries v1 / store：main=schema7 数据对象，rev=写入序号，snapshot=恢复点，custom/previousCustom=个性化（含插件 widgets），photo:<id>=日记照片。
@@ -478,10 +478,98 @@ body.dark #companion519 .comp-menu{background:rgba(34,34,40,.96)}
 .comp519-thumb{cursor:pointer}.comp519-thumb img{width:100%;height:46px;object-fit:contain;display:block;pointer-events:none}.comp519-thumb span{pointer-events:none}
 .comp519-thumb span{font-size:10px;color:var(--mut)}
 .comp519-thumb.on{border-color:var(--ink)}
+
+/* ===== 5.2.8 Windows 桌面版：真桌面布局，不复制手机界面（yun 批准预览后落地） =====
+   ≥900px 激活（Windows 窗口最小 900×600）；<900 仍是原手机界面，Android 不受影响。
+   同一数据层/页面函数，只换壳：左侧边栏 + 顶部标题搜索 + 多栏内容 + 快捷键。 */
+#desktophd{display:none}
+body.desktop #app{max-width:none;margin:0;display:grid;height:100dvh;
+  grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"side head" "side main" "side quick"}
+body.desktop #bottombar{grid-area:side;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  margin:0;padding:18px 14px calc(14px + var(--safe));border-radius:0;border:none;border-right:1px solid var(--line);
+  background:var(--card);backdrop-filter:none;box-shadow:none;overflow-y:auto;gap:2px}
+body.desktop .desk-brand{font-family:var(--serif);font-size:21px;font-weight:700;padding:2px 8px 4px}
+body.desktop .desk-brand small{display:block;font-family:var(--sans);font-size:11px;font-weight:400;color:var(--mut);margin-top:2px;letter-spacing:.08em}
+body.desktop .desk-new{margin:10px 2px 14px;padding:10px 0;border-radius:12px;background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:700}
+body.desktop .navkey{flex:none;height:42px;flex-direction:row;justify-content:flex-start;gap:11px;padding:0 12px;border-radius:12px}
+body.desktop .navkey svg{width:19px;height:19px;flex:none}
+body.desktop .navkey span{font-size:13.5px;margin:0;flex:1;text-align:left}
+body.desktop .navkey .desk-cnt{flex:none;font-size:11px;color:var(--mut);background:var(--beige);border-radius:999px;padding:1px 8px}
+body.desktop .navkey .desk-key{flex:none;font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px;line-height:16px}
+body.desktop .navkey.on{background:var(--beige)}
+body.desktop .desk-sec{font-size:11px;letter-spacing:.18em;color:var(--mut);margin:16px 8px 6px}
+body.desktop .desk-list{display:flex;align-items:center;gap:9px;width:100%;padding:8px 12px;border-radius:10px;font-size:13px;text-align:left}
+body.desktop .desk-list:hover{background:var(--beige)}
+body.desktop .desk-list.on{background:var(--beige);font-weight:700}
+body.desktop .desk-list i{width:9px;height:9px;border-radius:50%;flex:none}
+body.desktop .desk-list .desk-cnt{margin-left:auto;font-size:11px;color:var(--mut)}
+body.desktop .desk-foot{margin-top:auto;padding:14px 8px 2px;font-size:11px;color:var(--mut);line-height:1.7;border-top:1px solid var(--line)}
+body.desktop #desktophd{grid-area:head;display:flex;align-items:center;gap:14px;padding:16px 28px 10px}
+body.desktop #desktophd h1{font-family:var(--serif);font-size:24px;font-weight:700;flex:none}
+body.desktop #desktophd .desk-date{color:var(--mut);font-size:12.5px;flex:none}
+body.desktop #desktophd .desk-search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--card);
+  border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:12.5px;color:var(--mut);min-width:230px}
+body.desktop #desktophd .desk-search kbd{margin-left:auto;font-family:var(--sans);font-size:10.5px;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+body.desktop #content{grid-area:main;padding:6px 28px 34px;scrollbar-width:thin;touch-action:auto}
+body.desktop #content::-webkit-scrollbar{display:block;width:9px}
+body.desktop #content::-webkit-scrollbar-thumb{background:#cfc4ae;border-radius:99px}
+body.desktop #quickbar{grid-area:quick;padding:6px 28px 16px}
+body.desktop .quick{max-width:760px;margin:0 auto}
+body.desktop #quickhint{text-align:center}
+/* 多栏：页面卡片瀑布分栏，便签墙/看板/四象限各自加宽 */
+body.desktop .page-pane.on{columns:2;column-gap:24px}
+body.desktop .page-pane.on>*{break-inside:avoid}
+body.desktop .page-pane[data-page="notes"].on,body.desktop .page-pane[data-page="list"].on{columns:1}
+body.desktop .note-wall{columns:3;column-gap:14px}
+body.desktop .quad-grid{grid-template-columns:1fr 1fr;gap:14px}
+body.desktop .board-col{margin-bottom:16px}
+@media(min-width:1400px){
+  body.desktop .page-pane.on{columns:3}
+  body.desktop .page-pane[data-page="notes"].on,body.desktop .page-pane[data-page="list"].on{columns:1}
+  body.desktop .page-pane[data-page="settings"].on{columns:2}
+  body.desktop .page-pane[data-page="today"].on{columns:2}
+  body.desktop .page-pane[data-page="focus"].on{columns:2}
+  body.desktop .note-wall{columns:4}
+}
+@media(min-width:900px) and (max-width:1120px){
+  body.desktop #app{grid-template-columns:78px minmax(0,1fr)}
+  body.desktop #bottombar{padding:16px 10px}
+  body.desktop .desk-brand{font-size:0;text-align:center}
+  body.desktop .desk-brand small{display:none}
+  body.desktop .desk-brand:before{content:"日";font-size:21px}
+  body.desktop .desk-new{font-size:0;padding:9px 0}
+  body.desktop .desk-new:before{content:"＋";font-size:16px}
+  body.desktop .navkey{justify-content:center;padding:0}
+  body.desktop .navkey span,body.desktop .navkey .desk-cnt,body.desktop .navkey .desk-key,
+  body.desktop .desk-sec,body.desktop .desk-list,body.desktop .desk-foot{display:none}
+  body.desktop .page-pane.on{columns:1}
+  body.desktop .note-wall{columns:2}
+  body.desktop #desktophd{padding:14px 20px 8px}
+  body.desktop #content{padding:6px 20px 30px}
+  body.desktop #quickbar{padding:6px 20px 14px}
+}
+/* 桌面弹窗居中，不再贴底抽屉 */
+body.desktop #sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(720px,92vw);
+  max-height:88dvh;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+body.desktop #toast{bottom:96px}
+
+/* 5.2.8 桌面专注到点提醒：循环铃 + 醒目横幅 + 停止按钮（原只有一声轻响+托盘气泡，太轻） */
+#focusalarm{position:fixed;left:50%;top:26px;transform:translateX(-50%);z-index:90;display:none;
+  align-items:center;gap:16px;background:var(--ink);color:var(--bg);border-radius:20px;
+  padding:16px 20px;box-shadow:0 24px 60px rgba(0,0,0,.35);max-width:min(640px,92vw)}
+#focusalarm.on{display:flex;animation:falarm-pulse 1.6s ease-in-out infinite}
+@keyframes falarm-pulse{0%,100%{box-shadow:0 24px 60px rgba(0,0,0,.35)}50%{box-shadow:0 24px 60px rgba(191,59,52,.55)}}
+#focusalarm .fa-t{font-family:var(--serif);font-size:19px;font-weight:700;white-space:nowrap}
+#focusalarm .fa-d{font-size:12px;opacity:.75;margin-top:2px}
+#focusalarm button{flex:none;border-radius:999px;padding:9px 18px;font-size:13px;font-weight:700}
+#focusalarm .fa-stop{background:var(--red);color:#fff}
+#focusalarm .fa-next{background:var(--beige);color:var(--ink)}
 </style>
 </head>
 <body>
 <div id="app">
+  <header id="desktophd"></header>
   <main id="content" aria-live="polite"><div style="height:128px;border-radius:22px;background:#fff;margin-bottom:10px"></div><div style="height:86px;border-radius:22px;background:#fff;margin-bottom:10px"></div><div style="height:180px;border-radius:22px;background:#fff"></div></main>
   <div id="quickbar"></div>
   <nav id="bottombar"></nav>
@@ -492,6 +580,7 @@ body.dark #companion519 .comp-menu{background:rgba(34,34,40,.96)}
   <div id="sheetbody"></div>
 </div></div>
 <div id="toast"></div>
+<div id="focusalarm" role="alertdialog" aria-label="专注到点提醒"></div>
 <div id="companion519" hidden></div>
 <input type="file" id="filepick" hidden>
 <script>
@@ -657,7 +746,7 @@ function safeStrip(v){if(Array.isArray(v))return v.map(safeStrip);
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v)
     .filter(([k])=>!/(key|secret|token|password|credential|authorization|密钥|__proto__|constructor|prototype)/i.test(k))
     .map(([k,x])=>[k,safeStrip(x)]));return v}
-function exportPack(){syncPrefsToDb();const out=safeStrip({version:7,schema:7,appVersion:'5.2.7',build:50208,
+function exportPack(){syncPrefsToDb();const out=safeStrip({version:7,schema:7,appVersion:'5.2.8',build:50209,
   exportedAt:new Date().toISOString(),...JSON.parse(JSON.stringify(db))});
   out.settings=(out.settings||[]).filter(p=>!['color35','colorBank35','perfect37'].includes(p.name)||p.value||p.deletedAt);
   return out}
@@ -737,7 +826,7 @@ function focusBridge(){try{if(!isAndroid)return;
      关闭/暂停专注时会把时钟界面打开。专注只走自有通知上岛。 */
   if(!F.running&&F.elapsed===0&&F.remain>=F.minutes*60&&!F.free){
     bridgePrompt('rixu.focus',JSON.stringify({state:'off'}));return}
-  bridgePrompt('rixu.focus',JSON.stringify({state:F.running?'running':'paused',title,
+  bridgePrompt('rixu.focus',JSON.stringify({state:F.running?'running':'paused',title,strong:pref('focusStrong528','1')!=='0',respect:pref('focusRespect528','0')==='1',
     boundTask:taskNotifyInfo(bound),remaining:remainingTasks().map(taskNotifyInfo),
     actions:[{id:'pause',label:F.running?'暂停':'继续'},{id:'extend',label:'+5分钟'},
       {id:'open',label:'打开'}],
@@ -1023,9 +1112,36 @@ const NAV=[['today','今日','M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2.5v2.2M1
 ['notes','便签','M6 3.5h9L19 7.5v13H6zM14.5 3.5v4.5H19M9 12h6M9 15.5h6'],
 ['focus','统计','M5 20V10M12 20V4M19 20v-7'],
 ['settings','设置','M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM12 3.4v2.4M12 18.2v2.4M3.4 12h2.4M18.2 12h2.4M5.9 5.9l1.7 1.7M16.4 16.4l1.7 1.7M18.1 5.9l-1.7 1.7M7.6 16.4l-1.7 1.7']];
-let _navPage='';function renderNav(){if(_navPage===S.page&&$('#bottombar').children.length)return;_navPage=S.page;$('#bottombar').innerHTML=NAV.map(([k,n,p])=>
+let _navPage='';
+function deskCounts(){try{return{today:tasks().filter(t=>t.date===today&&!t.done).length,
+  list:tasks().filter(t=>!t.done).length,habit:habitsAll().length,
+  notes:live('inbox').filter(n=>!noteIsEmpty(n)).length,
+  focus:live('sessions').filter(x=>x.date===today).length,settings:''}}catch(e){return{}}}
+function renderNav(){const desk=document.body.classList.contains('desktop');
+  const cnt=desk?deskCounts():{};
+  const key=S.page+'|'+(desk?JSON.stringify(cnt)+'|'+S.listId:'');
+  if(_navPage===key&&$('#bottombar').children.length)return;_navPage=key;
+  const keys=NAV.map(([k,n,p],i)=>
   '<button class="navkey '+(S.page===k?'on':'')+'" data-act="nav" data-id="'+k+'" aria-label="'+n+'">'+
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="'+p+'"/></svg><span>'+n+'</span></button>').join('')}
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="'+p+'"/></svg><span>'+n+'</span>'+
+  (desk&&cnt[k]?'<em class="desk-cnt">'+cnt[k]+'</em>':'')+
+  (desk?'<em class="desk-key">'+(i+1)+'</em>':'')+'</button>').join('');
+  if(!desk){$('#bottombar').innerHTML=keys;return}
+  const ls=lists().map(l=>'<button class="desk-list'+(S.listId===l.id?' on':'')+'" data-act="desk-list" data-id="'+l.id+'">'+
+    '<i style="background:'+listColor(l)+'"></i>'+E(l.name)+
+    '<span class="desk-cnt">'+tasks().filter(t=>t.list===l.id&&!t.done).length+'</span></button>').join('');
+  $('#bottombar').innerHTML='<div class="desk-brand">日序手记<small>WINDOWS 桌面版 · 5.2.8</small></div>'+
+    '<button class="desk-new" data-act="desk-new">＋ 新建</button>'+keys+
+    (ls?'<div class="desk-sec">清单</div>'+ls:'')+
+    '<div class="desk-foot">本地优先 · 无账号<br>自动备份保留 280 份<br>Ctrl K 搜索 · 1–6 切页 · N 新建</div>';
+  renderDeskHead()}
+function renderDeskHead(){const el=$('#desktophd');if(!el)return;
+  const title=(NAV.find(([k])=>k===S.page)||[])[1]||'今日';
+  const d=parseDate(today),l=lunar(today);
+  el.innerHTML='<h1>'+title+'</h1><span class="desk-date">'+today.slice(5).replace('-','月')+'日 '+WD[d.getDay()]+
+    (l?' · 农历'+l.text:'')+(festOf(today)?' · '+festOf(today):'')+'</span>'+
+    '<button class="desk-search" data-act="search-open">搜索任务 / 便签 / 功能<kbd>Ctrl K</kbd></button>'+
+    '<button class="btn-black" data-act="desk-new">＋ 新建</button>'}
 /* 4.7.8 崩溃日志：JS 错误本地记录（上限5条），设置-稳定性可看/复制/清除 */
 function crashLog(){try{return safeArr(JSON.parse(localStorage.getItem('rixu-crash478')||'[]'))}catch(e){return[]}}
 function crashRecord(kind,msg){try{const a=crashLog();
@@ -1037,7 +1153,7 @@ window.addEventListener('unhandledrejection',e=>crashRecord('promise',String(e.r
    只带版本/页面/计数/崩溃记录，不带任务便签内容、不带令牌。 */
 function crashLogText(){const a=crashLog();
   const nat=isAndroid?bridgePrompt('rixu.crashlog'):'';
-  const lines=['日序手记崩溃/诊断日志','版本 5.2.7 · build 50208 · schema 7',
+  const lines=['日序手记崩溃/诊断日志','版本 5.2.8 · build 50209 · schema 7',
     '时间 '+new Date().toLocaleString('zh-CN'),'当前页 '+(typeof S!=='undefined'?S.page:'?')];
   try{if(db)lines.push('计数 任务'+live('tasks').length+' 便签'+live('inbox').length+
     ' 习惯'+habitsAll().length)}catch(e){}
@@ -1752,18 +1868,46 @@ function focusTick(){if(!F.running)return;
   if(!focusSyncClock())return;
   if(F.elapsed%15===0)focusSaveRunning();
   if(S.page==='focus'||S.page==='today')paintFocus()}
+/* 5.2.8 专注结束应用内停止横幅：强提醒响铃时大按钮立刻停铃停震；
+   原生全屏拉起时也调它（window.showFocusEndBanner）。90 秒自动消失。 */
+let _febTimer=null;
+function showFocusEndBanner(title){try{
+  let el=document.getElementById('focus-end-banner');
+  if(!el){el=document.createElement('div');el.id='focus-end-banner';document.body.appendChild(el)}
+  el.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9999;'
+    +'background:#2b2118;color:#fff7ea;border-radius:20px;padding:16px;box-shadow:0 18px 44px rgba(0,0,0,.38);'
+    +'font-family:inherit';
+  el.innerHTML='<div style="font-size:19px;font-weight:800;line-height:1.35"></div>'
+    +'<div style="font-size:12.5px;opacity:.82;margin:4px 0 12px">提醒正在响 · 点停止立即静音静震</div>'
+    +'<div style="display:flex;gap:10px">'
+    +'<button id="feb-stop" style="flex:1;padding:14px 0;border:none;border-radius:14px;background:#e5484d;color:#fff;font-size:16px;font-weight:800">停止提醒</button>'
+    +'<button id="feb-snooze" style="flex:1;padding:14px 0;border:1px solid rgba(255,247,234,.45);border-radius:14px;background:transparent;color:#fff7ea;font-size:15px;font-weight:700">稍后 5 分钟</button></div>';
+  el.firstChild.textContent=title||'专注结束';
+  const done=()=>{clearTimeout(_febTimer);el.remove()};
+  el.querySelector('#feb-stop').onclick=()=>{try{bridgePrompt('rixu.alarmstop','')}catch(e){}done();toast('提醒已停止')};
+  el.querySelector('#feb-snooze').onclick=()=>{try{bridgePrompt('rixu.focussnooze',title||'专注结束')}catch(e){}done();toast('5 分钟后再提醒')};
+  clearTimeout(_febTimer);_febTimer=setTimeout(done,90000);
+}catch(e){}}
+window.showFocusEndBanner=showFocusEndBanner;
 function focusFinish(natural){clearInterval(F.timer);F.timer=null;F.running=false;F.endAt=0;noisePauseAll();
   const secs=F.elapsed;setPref('runningFocus','null');
   if(secs>=30&&!F.isBreak){db.sessions.push({id:'s'+Date.now().toString(36),task:F.boundTask||'',date:today,
     seconds:secs,updatedAt:new Date().toISOString(),deletedAt:null});commit()}
   focusBridge();if(natural){window._focusJustFinished=Date.now();
-    /* 5.2.7：人在应用里时专注到点，直接停原生闹钟，不用再去通知栏关；
-       后台则不拦，让原生闹钟正常响，回前台 focusResync 再停。 */
-    if(isAndroid&&!document.hidden)bridgePrompt('rixu.alarmstop','');
-    vibrate([120,60,120]);ding();notifyNative(F.isBreak?'休息结束，可以开始下一段了':'专注完成 '+Math.round(secs/60)+' 分钟','focus','已记录到统计 · 点开看专注页')}
+    const _faTitle=F.isBreak?'休息结束':'专注完成 '+Math.round(secs/60)+' 分钟';
+    /* 5.2.8：安卓前后台统一原生强提醒（闹钟流大音量循环+强震+全屏通知），
+       旧版前台只轻震+ding 还停原生闹钟，太轻相当于没有。设置关强提醒才走轻响。 */
+    if(isAndroid&&pref('focusStrong528','1')!=='0'){
+      bridgePrompt('rixu.focusend',JSON.stringify({title:'专注结束：'+_faTitle,strong:true,
+        respect:pref('focusRespect528','0')==='1'}));
+      showFocusEndBanner('专注结束：'+_faTitle)}
+    else if(isAndroid){vibrate([120,60,120]);ding();
+      notifyNative(F.isBreak?'休息结束，可以开始下一段了':'专注完成 '+Math.round(secs/60)+' 分钟','focus','已记录到统计 · 点开看专注页')}
+    else focusAlarmStart(_faTitle,F.isBreak?'可以开始下一段专注了':'已记录到统计，站起来活动一下',
+      F.isBreak?'开始专注 25 分钟':'休息 5 分钟')}
   try{comp519SyncNative()}catch(e){}toast('已记录 '+Math.floor(secs/60)+' 分 '+secs%60+' 秒专注');
   F.elapsed=0;F.remain=F.minutes*60;paintFocus();S._keepScroll=true;render()}
-function focusToggle(atMs){const now=atMs||Date.now();
+function focusToggle(atMs){if(typeof focusAlarmStop==='function'&&_faTimer)focusAlarmStop();const now=atMs||Date.now();
   if(F.running){ /* 暂停：按暂停时刻算剩余（流体云暂停带时间戳） */
     if(!F.free)F.remain=Math.max(0,Math.ceil((F.endAt-now)/1000));
     else F.elapsed=Math.floor((now-F.startedAt)/1000);
@@ -1781,11 +1925,35 @@ function focusStop(atMs){if(F.running&&!F.free&&atMs)
   clearInterval(F.timer);F.timer=null;F.running=false;F.endAt=0;noisePauseAll();
   F.elapsed=0;F.free=false;F.remain=F.minutes*60;
   focusSaveRunning();paintFocus();focusBridge();try{comp519SyncNative()}catch(e){}render();toast('专注已结束')}
-function ding(){try{if(localStorage.getItem('rixu-sound')==='off')return;
-  const ctx=audioCtx();const o=ctx.createOscillator(),g=ctx.createGain();
-  o.frequency.value=880;g.gain.setValueAtTime(.12,ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.2);
-  o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.25)}catch(e){}}
+
+/* 5.2.8 桌面专注到点：循环三音铃（90 秒自动停）+ 横幅停止/下一段 + 标题闪烁。
+   Android 仍走原生闹钟，不叠加。停止按钮/开始下一段/Esc 都能关，关后不复响。 */
+let _faTimer=null,_faTitleTimer=null,_faDeadline=0;
+function faChime(){try{if(localStorage.getItem('rixu-sound')==='off')return;
+  const ctx=audioCtx();[880,1174.66,880].forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.28;
+    o.frequency.value=f;g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.2,t+.03);
+    g.gain.exponentialRampToValueAtTime(.001,t+.55);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.6)})}catch(e){}}
+function focusAlarmStop(){if(_faTimer){clearInterval(_faTimer);_faTimer=null}
+  if(_faTitleTimer){clearInterval(_faTitleTimer);_faTitleTimer=null}
+  document.title='日序手记';
+  const el=$('#focusalarm');if(el){el.classList.remove('on');el.innerHTML=''}}
+function focusAlarmStart(title,desc,nextLabel){
+  focusAlarmStop();
+  const el=$('#focusalarm');if(!el)return;
+  el.innerHTML='<div style="min-width:0"><div class="fa-t">'+E(title)+'</div>'+
+    '<div class="fa-d">'+E(desc)+' · 铃声循环提醒，点停止关闭</div></div>'+
+    '<button class="fa-next" data-act="focus-alarm-next">'+E(nextLabel)+'</button>'+
+    '<button class="fa-stop" data-act="focus-alarm-stop">停止提醒</button>';
+  el.classList.add('on');
+  faChime();_faDeadline=Date.now()+90000;
+  _faTimer=setInterval(()=>{if(Date.now()>_faDeadline){focusAlarmStop();return}faChime()},1600);
+  let flip=false;_faTitleTimer=setInterval(()=>{flip=!flip;
+    document.title=flip?'⏰ '+title:'日序手记'},1000);
+  const btn=el.querySelector('.fa-stop');if(btn)btn.focus()}
+function ding(){faChime()}
 /* 白噪音 WebAudio 真发声 */
 let AC=null,noiseNodes=null;
 function audioCtx(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
@@ -2142,7 +2310,7 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
   const companion=pref('companionName47','');
   const binCount=GROUPS.reduce((n,g)=>n+(db[g]||[]).filter(x=>x.deletedAt&&Date.now()-Date.parse(x.deletedAt)<30*86400000).length,0);
   let h='<div class="row" style="margin-bottom:4px"><h1 class="title">设置</h1><div class="spacer"></div>'+
-    '<span class="pill" style="background:var(--beige);border:none">日序手记 5.2.7 · 50208</span></div>'+
+    '<span class="pill" style="background:var(--beige);border:none">日序手记 5.2.8 · 50209</span></div>'+
     '<button class="card row" data-act="search-open" style="width:100%;padding:11px 16px;margin-top:8px;text-align:left">'+
     '<span class="mut" style="font-size:13px">搜索功能与记录…</span><div class="spacer"></div><span class="chev">›</span></button>';
   h+=setGroup('外观',
@@ -2162,7 +2330,7 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
     '<span class="mut" style="font-size:12px;width:42px;text-align:right" id="font-pct">'+fs+'%</span></div></div>'+
     '<div class="set-row"><div style="flex:1"><div class="set-t">液态玻璃</div><div class="set-d">底栏毛玻璃</div></div>'+
     '<button class="switch '+(pref('glass47','1')!=='0'?'on':'')+'" data-act="glass"><i></i></button></div>'+
-    '<div class="set-row"><div style="flex:1"><div class="set-t">完成音效</div><div class="set-d">专注结束/提醒轻响</div></div>'+
+    '<div class="set-row"><div style="flex:1"><div class="set-t">完成音效</div><div class="set-d">弱提醒/网页版轻响（强提醒走闹钟铃）</div></div>'+
     '<button class="switch '+(localStorage.getItem('rixu-sound')!=='off'?'on':'')+'" data-act="sound"><i></i></button></div>'+
     setRow('restore-look','恢复默认外观','主题/字号/深色复位，不动数据','<span class="danger" style="font-size:13px">恢复</span>'));
   const comp=comp519Cfg();
@@ -2202,7 +2370,13 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
     setRow('capacity','容量设置','每日可用 '+(+pref('capacity','480')||480)+' 分钟 · 首要上限 '+(+pref('topN','3')||3)+' 件')+
     setRow('copy-today','复制今日清单','复制为文本分享'));
   h+=setGroup('提醒与通知',
-    '<div class="set-row"><div style="flex:1"><div class="set-t">常驻通知</div><div class="set-d">安卓宿主能力，未接宿主时不假报</div></div>'+
+    '<div class="set-row"><div style="flex:1;min-width:0"><div class="set-t">专注结束强提醒</div>'
+    +'<div class="set-d">到点闹钟铃声循环+强震+全屏提醒，最长 90 秒；停止/延后/滑动/应用内按钮关闭</div></div>'
+    +'<button class="switch '+(pref('focusStrong528','1')!=='0'?'on':'')+'" data-act="focus-strong"><i></i></button></div>'
+    +'<div class="set-row"><div style="flex:1;min-width:0"><div class="set-t">强提醒尊重静音 / 勿扰</div>'
+    +'<div class="set-d">开后静音/勿扰时不抬音量、不绕勿扰（振动模式只震）；关则闹钟级照响</div></div>'
+    +'<button class="switch '+(pref('focusRespect528','0')==='1'?'on':'')+'" data-act="focus-respect"><i></i></button></div>'
+    +'<div class="set-row"><div style="flex:1"><div class="set-t">常驻通知</div><div class="set-d">安卓宿主能力，未接宿主时不假报</div></div>'+
     '<button class="switch '+(localStorage.getItem('rixu-pinned')==='on'?'on':'')+'" data-act="pinned"><i></i></button></div>'+
     setRow('open-perm','权限中心','逐项用途 / 真实状态 / 撤销路径')+
     setRow('alarm-status','系统级通知','横幅/精确闹钟/全屏/上岛状态与开启')+
@@ -2286,7 +2460,7 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
     setRow('export-ics','导出日历 ICS','任务与倒计时')+
     setRow('help','使用指引','手势与一句话解析说明')+
     (tasks().some(t=>t.sample)?setRow('clear-samples','清除示例任务','只删带示例标记的任务'):''));
-  h+='<div class="mut" style="text-align:center;font-size:11.5px;margin:22px 0 6px">— 日序手记 5.2.7 · 数据在本机 · schema 7 —</div>';
+  h+='<div class="mut" style="text-align:center;font-size:11.5px;margin:22px 0 6px">— 日序手记 5.2.8 · 数据在本机 · schema 7 —</div>';
   return h}
 function applyAppearance(){const fs=Math.min(116,Math.max(92,+pref('fontScale43','100')||100));
   document.documentElement.style.setProperty('--fs',fs/100);
@@ -3202,7 +3376,7 @@ function extFocusView(){const remain=F.running&&!F.free&&F.endAt?
     remainSec:remain,elapsedSec:F.elapsed,boundTask:F.boundTask||'',
     boundTitle:bound?bound.title:''}}
 function extSnapshotData(){const todays=tasks().filter(t=>t.date===today&&!t.sample);
-  return{version:'5.2.7',build:50208,today,
+  return{version:'5.2.8',build:50209,today,
     header:{sub:'农历'+(lunar(today)?lunar(today).text:'')+' · '+ganzhi(today)},
     summary:{tasks:tasks().length,notes:live('inbox').length,
       habits:habitsAll().filter(h=>habitStatus(h)==='active').length,
@@ -3478,6 +3652,10 @@ function refreshNoteSheet(n){const sb=$('#sheetbody');const st=sb?sb.scrollTop:0
 /* ================= 动作分发 ================= */
 const ACTIONS={
   'nav':id=>go(id),
+  'desk-new':()=>{if(S.page==='notes'){openNoteEdit('','text')}else if(S.page==='habit'){openHabitForm('')}
+    else{S.quickRoute='task';setPref('quickRoute478','task');renderQuick();
+      const qi=$('#qinput');if(qi)qi.focus()}},
+  'desk-list':id=>{S.listId=S.listId===id?'':id;S.filter='all';go('list');render()},
   'sheet-back':()=>closeSheet(),'sheet-close':()=>closeAllSheets(),
   'quick-send':()=>quickSend(),
   'quick-route':()=>openQuickRoute(),
@@ -3653,6 +3831,9 @@ const ACTIONS={
   'focus-reset':()=>{clearInterval(F.timer);F.timer=null;F.running=false;noisePauseAll();F.elapsed=0;F.free=false;
     F.remain=F.minutes*60;F.endAt=0;focusSaveRunning();paintFocus();focusBridge()},
   'focus-next':()=>{F.isBreak=!F.isBreak;setFocusMinutes(F.isBreak?5:25);paintFocus()},
+  'focus-alarm-stop':()=>{focusAlarmStop();toast('提醒已停止')},
+  'focus-alarm-next':()=>{focusAlarmStop();F.isBreak=!F.isBreak;
+    setFocusMinutes(F.isBreak?5:25);go('focus');focusToggle()},
   'free-focus':()=>{F.free=true;F.elapsed=0;F.isBreak=false;paintFocus();toast('自由专注：点播放开始正计时')},
   'focus-play':()=>focusToggle(),
   'noise':id=>{if(id==='off'){if(F.noise!=='off')setPref('noiseLast521',F.noise);
@@ -3698,6 +3879,12 @@ const ACTIONS={
   'glass':()=>{setPref('glass47',pref('glass47','1')==='0'?'1':'0');applyAppearance();S._keepScroll=true;render()},
   'sound':()=>{try{localStorage.setItem('rixu-sound',localStorage.getItem('rixu-sound')==='off'?'on':'off')}catch(e){}
     S._keepScroll=true;render()},
+  'focus-strong':()=>{const on=pref('focusStrong528','1')==='0';setPref('focusStrong528',on?'1':'0');commit();
+    if(isAndroid)bridgePrompt('rixu.focusstrong',on?'1':'0');
+    S._keepScroll=true;render();toast(on?'专注结束强提醒已开':'已关，专注结束只轻响')},
+  'focus-respect':()=>{const on=pref('focusRespect528','0')!=='1';setPref('focusRespect528',on?'1':'0');commit();
+    if(isAndroid)bridgePrompt('rixu.focusrespect',on?'1':'0');
+    S._keepScroll=true;render();toast(on?'强提醒尊重静音/勿扰':'强提醒不绕静音/勿扰')},
   'pinned':()=>{try{localStorage.setItem('rixu-pinned',localStorage.getItem('rixu-pinned')==='on'?'off':'on')}catch(e){}
     pinnedBridge();S._keepScroll=true;render();
     toast(localStorage.getItem('rixu-pinned')==='on'?'常驻通知已开':'常驻通知已关')},
@@ -4788,9 +4975,9 @@ function nativePull(){try{if(!isAndroid||!db)return;
 window.nativePull=nativePull;
 function checkDay(){const n=iso(new Date());if(n===today)return false;const was=today;today=n;if(S.selDate===was)S.selDate=n;_extSnapSig='';render();extSnapshotPush();return true}
 window.checkDay=checkDay;
-function focusResync(){checkDay();nativePull();if(F.running&&focusSyncClock())paintFocus();focusBridge();
-  if(isAndroid&&window._focusJustFinished&&Date.now()-window._focusJustFinished<600000){
-    window._focusJustFinished=0;bridgePrompt('rixu.alarmstop','')}}
+function focusResync(){checkDay();nativePull();if(F.running&&focusSyncClock())paintFocus();focusBridge()
+  /* 5.2.8：回前台不再自动停专注结束强提醒（全屏拉起会被误关）；
+     停止走横幅/通知按钮/滑动，任一立刻静音静震不复响 */}
 window.focusResync=focusResync;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)focusResync()});
 window.addEventListener('focus',focusResync);
@@ -4852,6 +5039,29 @@ function shotData(){const out={};for(const g of GROUPS)out[g]=[];
   {id:'d2',date:shift(today,-1),body:'专注流体云同步修好了。',grid:[],tags:[],photos:[],updatedAt:new Date().toISOString(),deletedAt:null}];
   out.moods=[{id:'mood-'+today,date:today,score:4,updatedAt:new Date().toISOString(),deletedAt:null}];
   return out}
+
+/* ===== 5.2.8 桌面激活与快捷键：≥900px 桌面壳，缩放实时切换，手机界面不变 ===== */
+(function deskInit(){
+  const mq=window.matchMedia('(min-width:900px)');
+  const apply=()=>{const on=mq.matches&&!isAndroid;
+    if(document.body.classList.contains('desktop')!==on){
+      document.body.classList.toggle('desktop',on);_navPage='';renderNav();
+      if(on)renderDeskHead()}};
+  if(mq.addEventListener)mq.addEventListener('change',apply);else mq.addListener(apply);
+  window.addEventListener('resize',apply);
+  document.addEventListener('DOMContentLoaded',apply);
+  apply();
+  document.addEventListener('keydown',e=>{
+    if(!document.body.classList.contains('desktop'))return;
+    const t=e.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
+    if(e.key==='Escape'&&_faTimer){focusAlarmStop();return}
+    if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+    /* 1–6 切页与 N 新建便签已有全局键盘处理，这里不重复绑定 */
+    if(e.key===' '&&S.page==='focus'&&!(t&&t.tagName==='BUTTON')){
+      e.preventDefault();try{focusToggle()}catch(err){}}
+  });
+})();
 /* ================= 启动 ================= */
 (async function init(){
   /* 首屏骨架先渲染，数据就绪后换今日页，其余页懒渲染 */

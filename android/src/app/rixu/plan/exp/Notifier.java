@@ -44,6 +44,10 @@ public final class Notifier {
     public static final String CH_ALARM = "rixu_alarm";
     public static final String CH_ALARM2 = "rixu_alarm2";
     public static final String CH_ALARM_SILENT = "rixu_alarm_silent";
+    /* 5.2.8 专注结束强提醒渠道：高重要性+强震（铃声由 AlarmService 闹钟流循环）；
+       RESPECT 版不绕勿扰，供「尊重静音/勿扰」开启时使用 */
+    public static final String CH_FOCUS_END = "rixu_focus_end";
+    public static final String CH_FOCUS_END_RESPECT = "rixu_focus_end_respect";
     public static final int FOCUS_ID = 4001;
     public static final int PINNED_ID = 4002;
     // 4.7.6：今日剩余常驻（与重要任务常驻分开两条）；后台守护前台服务通知
@@ -184,6 +188,28 @@ public final class Notifier {
             ch.setSound(null, null);
             ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             try { ch.setBypassDnd(true); } catch (Exception ignored) {}
+            nm.createNotificationChannel(ch);
+        }
+        if (nm.getNotificationChannel(CH_FOCUS_END) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_FOCUS_END, "专注结束强提醒", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("专注到点：闹钟铃声循环 + 强震 + 全屏提醒，停止/延后/滑动关闭");
+            ch.enableVibration(true);
+            ch.setVibrationPattern(new long[]{0, 700, 200, 700, 200, 1000});
+            ch.setSound(null, null); /* 铃声由 AlarmService 闹钟流循环播放 */
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            try { ch.setBypassDnd(true); } catch (Exception ignored) {}
+            nm.createNotificationChannel(ch);
+        }
+        if (nm.getNotificationChannel(CH_FOCUS_END_RESPECT) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_FOCUS_END_RESPECT, "专注结束提醒（尊重勿扰）",
+                    NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("开启「尊重静音/勿扰」且正处静音/勿扰时使用：不绕勿扰");
+            ch.enableVibration(true);
+            ch.setVibrationPattern(new long[]{0, 700, 200, 700, 200, 1000});
+            ch.setSound(null, null);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(ch);
         }
         try { nm.deleteNotificationChannel(CH_HABITS_OLD); } catch (Exception ignored) {}
@@ -526,6 +552,13 @@ public final class Notifier {
     public static void focusFromJson(Context ctx, String payload) {
         try {
             JSONObject o = new JSONObject(payload);
+            /* 5.2.8：页面设置同步原生（备份恢复后也随专注桥对齐） */
+            if (o.has("strong") || o.has("respect")) {
+                prefs(ctx).edit()
+                        .putBoolean("focusStrong528", o.optBoolean("strong", true))
+                        .putBoolean("focusRespect528", o.optBoolean("respect", false))
+                        .apply();
+            }
             String state = o.optString("state", "off");
             if ("off".equals(state)) { cancelFocus(ctx); return; }
             showFocus(ctx, state, o.optString("title", "自由专注"),
@@ -640,33 +673,74 @@ public final class Notifier {
     }
 
     /** 系统闹钟到点：闹钟铃声+震动，可选全屏提醒，带完成/延后/打卡动作 */
+    /** 闹钟停止/延后广播动作（带 slot，ActionReceiver 直达 dismiss/snooze）。 */
+    public static Notification.Action alarmAction(Context ctx, int req, String label,
+            String cmd, int slot, int nid, String open, String title) {
+        Icon icon = Icon.createWithResource(ctx, smallIcon(ctx));
+        Intent intent = new Intent(ctx, ActionReceiver.class);
+        intent.setAction("app.rixu.plan.exp.NOTIF_ACTION");
+        intent.putExtra("cmd", cmd);
+        intent.putExtra("slot", slot);
+        intent.putExtra("nid", nid);
+        intent.putExtra("open", open == null ? "" : open);
+        intent.putExtra("title", title == null ? "" : title);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, req, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Action.Builder(icon, label, pi).build();
+    }
+
     public static void showAlarmFallback(Context ctx, int id, String body, String open) {
         ensureChannels(ctx);
         boolean habit = open != null && open.startsWith("open:h:");
         boolean count = open != null && open.startsWith("open:c:");
+        boolean focusEnd = id == 2000 + 900;
+        boolean strong = focusEnd && AlarmService.focusStrongPref(ctx);
+        boolean respect = strong && AlarmService.focusRespectPref(ctx)
+                && AlarmService.silentOrDnd(ctx);
         String itemId = (open != null && open.length() > 7) ? open.substring(7) : "";
         String head = (body == null || body.isEmpty()) ? "日序手记提醒" : body;
-        Notification.Builder b = new Notification.Builder(ctx, CH_ALARM2)
+        Notification.Builder b = new Notification.Builder(ctx,
+                strong ? (respect ? CH_FOCUS_END_RESPECT : CH_FOCUS_END) : CH_ALARM2)
                 .setSmallIcon(smallIcon(ctx))
                 .setLargeIcon(largeIcon(ctx))
                 .setContentTitle(head)
-                .setContentText(count ? "倒数日到了 · 点开看详情" : "到时间了 · 点开进任务界面")
+                .setContentText(focusEnd ? "专注时间到 · 点停止提醒，或稍后 5 分钟再提醒"
+                        : count ? "倒数日到了 · 点开看详情" : "到时间了 · 点开进任务界面")
                 .setStyle(new Notification.BigTextStyle()
-                        .bigText(count ? "倒数日到了 · 点开看详情" : "到时间了 · 点开进任务界面，按钮直接处理")
+                        .bigText(focusEnd ? "专注时间到 · 点停止提醒，或稍后 5 分钟再提醒；滑动通知也可关闭"
+                                : count ? "倒数日到了 · 点开看详情" : "到时间了 · 点开进任务界面，按钮直接处理")
                         .setBigContentTitle(head)
-                        .setSummaryText(count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒"))
+                        .setSummaryText(focusEnd ? "专注结束" : count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒"))
                 .setContentIntent(openIntent(ctx, id, open))
                 .setCategory(Notification.CATEGORY_ALARM)
+                .setPriority(Notification.PRIORITY_MAX)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setSubText("日序手记·" + (count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒"))
-                .setColor(colorOf(habit, count))
+                .setSubText("日序手记·" + (focusEnd ? "专注结束" : count ? "倒数日" : habit ? "习惯提醒" : "闹钟提醒"))
+                .setColor(focusEnd ? 0xFFE5484D : colorOf(habit, count))
                 .setOngoing(false)
                 .setTimeoutAfter(30 * 60 * 1000L)
                 .setAutoCancel(true);
-        if (prefs(ctx).getBoolean("alarmFull501", false)) { /* 5.0.1 全屏默认关：到点不拉界面，横幅+铃声足够；设置里开才整屏弹 */
-            b.setFullScreenIntent(openIntent(ctx, id + 50000, open), true);
+        if (focusEnd) {
+            b.setDeleteIntent(alarmAction(ctx, id * 10 + 9, "", "alarmstop", 900, id, open, head)
+                    .actionIntent);
         }
-        if (!itemId.isEmpty() && !count) {
+        if (strong || prefs(ctx).getBoolean("alarmFull501", false)) {
+            /* 全屏拉起应用显示停止横幅，不带 alarmstop 防自关 */
+            Intent fullApp = new Intent(ctx, MainActivity.class);
+            fullApp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if (open != null && !open.isEmpty()) fullApp.putExtra("open", open);
+            if (focusEnd) {
+                fullApp.putExtra("focusend", 900);
+                fullApp.putExtra("focusendtitle", head);
+            }
+            b.setFullScreenIntent(PendingIntent.getActivity(ctx, id + 50000, fullApp,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE), true);
+        }
+        if (focusEnd) {
+            b.addAction(alarmAction(ctx, id * 10 + 1, "停止提醒", "alarmstop", 900, id, open, head));
+            b.addAction(alarmAction(ctx, id * 10 + 2, "稍后 5 分钟", "alarmsnooze", 900, id, open, head));
+        } else if (!itemId.isEmpty() && !count) {
             if (habit) {
                 b.addAction(action(ctx, id * 10 + 1, "✓ 打卡", "habitdone:" + itemId, id));
                 b.addAction(action(ctx, id * 10 + 2, "延后 1 小时", "habitsnooze60:" + itemId + "|" + body, id));
