@@ -16,7 +16,7 @@
 4.7.6 增量：底栏六项（便签单独一页，双列墙/搜索含转文字/分类/置顶/颜色/清单勾选/右下＋四种新建/编辑自动保存；
  录音 MediaRecorder+计时圆盘+波形+webkitSpeechRecognition 尽力转文字，拍照/选图压缩存本机+OCR 如实标注）；
  今日下半集合（重要日子紧跟本周、任务大时间轴+现在红线+折叠、便签集合4条+四键、习惯/专注）；
- 日记入口全撤（底栏/今日/清单/快速添加/搜索/设置计划区），db.diary 数据与导出导入保留，Daily You 在设置数据区深处；
+ 日记入口全撤（底栏/今日/清单/快速添加/搜索/设置计划区），Daily You 导入导出已删（5.2.7），db.diary 数据保留兼容不删；
  通知桥传完整任务名+时间地点备注+全部剩余任务+BigText，按钮完成/稍后10分钟/打开（删删除任务语义）；
  设置稳定性与后台通知区、快捷侧边栏/按键绑定（系统限制标注）、对外调用区（默认关+令牌+rixu://深链+JSON API）；
  切页/同页操作保留滚动与展开状态，滑动切页，卡片/便签/任务拖拽排序尽力。
@@ -557,7 +557,7 @@ function festOf(s){if(HOLIDAYS[s]==='春节'){if(HOLIDAYS[shift(s,-1)]!=='春节
   return HOLIDAYS[s]&&HOLIDAYS[s]!=='调休上班'?HOLIDAYS[s]:''}
 /* ================= 数据层（schema7 兼容） ================= */
 const GROUPS=['tasks','lists','templates','settings','diary','moods','forms','activities','media','reviews','growth','inbox','sessions','v4items'];
-const PREFS_SYNC=['layout','wall','cover','sort','dark','image.wall','image.cover','color35','colorBank35','perfect37','companion519','companionName47'];
+const PREFS_SYNC=['layout','wall','cover','sort','dark','image.wall','image.cover','color35','colorBank35','perfect37','companion519','companionName47','companionSize527'];
 const KEY='rixu.planner.v1';
 let db=null,disk=null,serial=0,customization={},dbFailed=false,seeded=false;
 /* 5.0 pref 内存缓存：localStorage 同步读写是突发卡顿源之一，同值不重写 */
@@ -615,10 +615,11 @@ function flushSave(){if(!_savePending)return;_savePending=false;clearTimeout(sav
   saveChain=saveChain.then(persist).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
 window.addEventListener('pagehide',flushSave);
-async function persist(){if(!disk||dbFailed)return;
-  /* settings 组同步旧 prefs（同旧版 syncSettings） */
+function syncPrefsToDb(){if(!db)return;
   db.settings=PREFS_SYNC.map((name,i)=>{const old=(db.settings||[]).find(x=>x.id==='pref'+i);
-    return{...(old||{}),id:'pref'+i,name,value:pref(name),updatedAt:old&&old.value===pref(name)?old.updatedAt:new Date().toISOString(),deletedAt:null}});
+    return{...(old||{}),id:'pref'+i,name,value:pref(name),updatedAt:old&&old.value===pref(name)?old.updatedAt:new Date().toISOString(),deletedAt:null}})}
+async function persist(){if(!disk||dbFailed)return;
+  syncPrefsToDb();
   if(pref('pruneDay479')!==today){setPref('pruneDay479',today);pruneBin()}
   const expected=serial;
   await new Promise(resolve=>{const tx=disk.transaction('store','readwrite'),st=tx.objectStore('store');
@@ -646,6 +647,7 @@ async function loadDb(){
     }else db=normalizeDb(raw);
     /* 旧 prefs 回填 localStorage（settings 组） */
     for(const p of live('settings'))if(PREFS_SYNC.includes(p.name)&&pref(p.name)===''&&p.value)setPref(p.name,p.value);
+    try{comp519AdoptFromSettings()}catch(e){}
     pruneBin();
   }catch(e){dbFailed=true;db=normalizeDb(exampleData());
     showDbWarn('本机数据无法正常打开，已停止写入（当前为示例只读）。请检查剩余空间后重开。')}}
@@ -655,7 +657,7 @@ function safeStrip(v){if(Array.isArray(v))return v.map(safeStrip);
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v)
     .filter(([k])=>!/(key|secret|token|password|credential|authorization|密钥|__proto__|constructor|prototype)/i.test(k))
     .map(([k,x])=>[k,safeStrip(x)]));return v}
-function exportPack(){const out=safeStrip({version:7,schema:7,appVersion:'5.2.5',build:50206,
+function exportPack(){syncPrefsToDb();const out=safeStrip({version:7,schema:7,appVersion:'5.2.7',build:50208,
   exportedAt:new Date().toISOString(),...JSON.parse(JSON.stringify(db))});
   out.settings=(out.settings||[]).filter(p=>!['color35','colorBank35','perfect37'].includes(p.name)||p.value||p.deletedAt);
   return out}
@@ -758,6 +760,17 @@ function nativeSyncNow(){try{
     const sig1=JSON.stringify(todayPayload),h1=sigHash(sig1);
     if(pref('todayPinnedSig476')!==h1){setPref('todayPinnedSig476',h1);
       bridgePrompt('rixu.todaypinned',sig1);bridgePrompt('rixu.today',sig1)}
+    /* 5.2.7：计数/倒计时小组件以前 JS 从没发过 payload，桌面永远旧数据。
+       现在与今日/便签同源推送：最近重要日子 + 今日待办/完成 + 前 5 条。 */
+    const imp=importantDays()[0]||null;
+    const cwPayload={icon:(imp&&imp.icon)||'⏳',title:imp?imp.title:'日序手记',
+      date:imp?imp.target:'',mode:(imp&&imp.mode)||'down',
+      targetEpoch:imp?Date.parse(imp.target+'T00:00:00'):0,days:imp?imp.diff:0,
+      todayCount:rem.length,todayDone:todays.filter(x=>x.done).length,
+      tasks:rem.slice(0,5).map(x=>({id:x.id,title:x.title,time:x.time||'',done:false}))};
+    const sigC=JSON.stringify(cwPayload),hC=sigHash(sigC);
+    if(pref('countWidgetSig526')!==hC){setPref('countWidgetSig526',hC);
+      bridgePrompt('rixu.countwidget',sigC)}
     const notes=sortedNotes(live('inbox')),pin=notes.find(x=>x.pinned)||notes[0]||null;
     const noteInfo=x=>x?{id:x.id,title:noteTitle(x),summary:noteSummary(x).slice(0,120),
       type:noteType(x),time:x.at?new Date(x.at).toISOString():''}:null;
@@ -1024,7 +1037,7 @@ window.addEventListener('unhandledrejection',e=>crashRecord('promise',String(e.r
    只带版本/页面/计数/崩溃记录，不带任务便签内容、不带令牌。 */
 function crashLogText(){const a=crashLog();
   const nat=isAndroid?bridgePrompt('rixu.crashlog'):'';
-  const lines=['日序手记崩溃/诊断日志','版本 5.2.5 · build 50206 · schema 7',
+  const lines=['日序手记崩溃/诊断日志','版本 5.2.7 · build 50208 · schema 7',
     '时间 '+new Date().toLocaleString('zh-CN'),'当前页 '+(typeof S!=='undefined'?S.page:'?')];
   try{if(db)lines.push('计数 任务'+live('tasks').length+' 便签'+live('inbox').length+
     ' 习惯'+habitsAll().length)}catch(e){}
@@ -1091,10 +1104,6 @@ function quickSend(){const inp=$('#qinput'),raw=inp.value.trim();if(!raw)return;
       ()=>{item.deletedAt=new Date().toISOString();stamp(item);commit();render()})}
   inp.value='';$('#quickhint').textContent=quickHintText('');render();
   const qi=$('#qinput');if(qi){qi.focus();qi.placeholder='继续添加'+(QUICK_ROUTES.find(r=>r[0]===S.quickRoute)||[])[1]+'…'}}
-function diaryEntry(date){let j=live('diary').find(x=>x.date===date);
-  if(!j){j={id:'d'+date,date,grid:[{q:'今天完成的一件事',a:''},{q:'用一句话写下心情',a:''},{q:'明天最重要的一件事',a:''}],
-    body:'',tags:[],photos:[],track:[null,null,null],updatedAt:new Date().toISOString(),deletedAt:null};
-    db.diary.push(j)}if(!Array.isArray(j.grid))j.grid=[];if(!Array.isArray(j.photos))j.photos=[];return j}
 /* 5.0.5 页面缓存保活（yun 真机切换工具栏卡）：六页 DOM 各一份常驻，
    底栏切换只显隐+恢复滚动，不重建 DOM、不重绑监听；
    数据变化标脏其他页，相邻页空闲预渲染，切换过去已是新内容。 */
@@ -1747,7 +1756,11 @@ function focusFinish(natural){clearInterval(F.timer);F.timer=null;F.running=fals
   const secs=F.elapsed;setPref('runningFocus','null');
   if(secs>=30&&!F.isBreak){db.sessions.push({id:'s'+Date.now().toString(36),task:F.boundTask||'',date:today,
     seconds:secs,updatedAt:new Date().toISOString(),deletedAt:null});commit()}
-  focusBridge();if(natural){vibrate([120,60,120]);ding();notifyNative(F.isBreak?'休息结束，可以开始下一段了':'专注完成 '+Math.round(secs/60)+' 分钟','focus','已记录到统计 · 点开看专注页')}
+  focusBridge();if(natural){window._focusJustFinished=Date.now();
+    /* 5.2.7：人在应用里时专注到点，直接停原生闹钟，不用再去通知栏关；
+       后台则不拦，让原生闹钟正常响，回前台 focusResync 再停。 */
+    if(isAndroid&&!document.hidden)bridgePrompt('rixu.alarmstop','');
+    vibrate([120,60,120]);ding();notifyNative(F.isBreak?'休息结束，可以开始下一段了':'专注完成 '+Math.round(secs/60)+' 分钟','focus','已记录到统计 · 点开看专注页')}
   try{comp519SyncNative()}catch(e){}toast('已记录 '+Math.floor(secs/60)+' 分 '+secs%60+' 秒专注');
   F.elapsed=0;F.remain=F.minutes*60;paintFocus();S._keepScroll=true;render()}
 function focusToggle(atMs){const now=atMs||Date.now();
@@ -2010,7 +2023,7 @@ function comp519Cfg(){let c={};try{c=JSON.parse(pref('companion519','{}'))||{}}c
   return{style,pose:poses.includes(c.pose)?c.pose:(style==='pixel'?'idle':'happy'),
     img:c.img||'calm',
     custom:typeof c.custom==='string'&&c.custom.startsWith('data:image')?c.custom:'',
-    size:Math.min(120,Math.max(52,+c.size||72)),
+    size:Math.min(120,Math.max(52,+pref('companionSize527','')||+c.size||72)),updatedAt:c.updatedAt||'',
     action:COMP519_ACT.some(x=>x[0]===c.action)?c.action:'today',
     inApp:c.inApp!==false,floating:!!c.floating,autoState:c.autoState!==false,
     edge:['left','right','top'].includes(c.edge)?c.edge:'right',
@@ -2027,13 +2040,31 @@ function comp519SyncNative(c){c=c||comp519Cfg();renderComp519();
   const payload=JSON.stringify({name:pref('companionName47',''),size:c.size,
     action:c.action,style:c.style,pose:comp519Pose(c),selectedPose:c.pose,
     autoState:c.autoState,edge:c.edge,pos:c.pos,
-    custom:c.custom,floating:c.floating});
+    custom:c.custom,floating:c.floating,updatedAt:c.updatedAt||''});
   const r=bridgePrompt('rixu.companion',payload);
   try{const j=JSON.parse(r||'null');
     if(c.floating&&j&&j.permission===false)toast('悬浮挂件需「显示在其他应用上层」权限，已打开设置页');
     else if(c.floating&&j&&j.started===false)toast('悬浮挂件没起来，检查悬浮窗权限');
   }catch(e){}}
-function comp519Save(c){setPref('companion519',JSON.stringify(c));comp519SyncNative(c)}
+function comp519Save(c,opts){c.updatedAt=new Date().toISOString();
+  setPref('companion519',JSON.stringify(c));setPref('companionSize527',String(c.size));
+  try{syncPrefsToDb()}catch(e){}
+  if(!opts||opts.native!==false)comp519SyncNative(c);else renderComp519()}
+function comp519AdoptFromSettings(force){const st=live('settings').find(p=>p.name==='companion519'&&p.value);
+  const sz=live('settings').find(p=>p.name==='companionSize527'&&p.value);
+  if(sz&&(force||!pref('companionSize527','')))setPref('companionSize527',sz.value);
+  if(!st)return;let inc={};try{inc=JSON.parse(st.value)}catch(e){return}
+  const cur=comp519Cfg();
+  if(force||!pref('companion519','')||(inc.updatedAt||'')>(cur.updatedAt||'')){
+    setPref('companion519',st.value);
+    if(inc.size)setPref('companionSize527',String(inc.size))}}
+function comp519AdoptNative(){if(!isAndroid)return;
+  try{const nat=JSON.parse(bridgePrompt('rixu.companionget')||'{}');
+    if(!nat||!nat.size)return;const cur=comp519Cfg();
+    if((nat.updatedAt||'')>(cur.updatedAt||'')||(!cur.updatedAt&&+nat.size!==cur.size)){
+      cur.size=Math.min(120,Math.max(52,+nat.size));
+      if(nat.edge)cur.edge=nat.edge;if(Number.isFinite(nat.pos))cur.pos=nat.pos;
+      comp519Save(cur)}}catch(e){}}
 function comp519Do(a){a=a||comp519Cfg().action;vibrate(8);_compExpanded=false;
   if(a==='note')openNoteEdit(null,'text');
   else if(a==='record')openVoiceNote();
@@ -2111,7 +2142,7 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
   const companion=pref('companionName47','');
   const binCount=GROUPS.reduce((n,g)=>n+(db[g]||[]).filter(x=>x.deletedAt&&Date.now()-Date.parse(x.deletedAt)<30*86400000).length,0);
   let h='<div class="row" style="margin-bottom:4px"><h1 class="title">设置</h1><div class="spacer"></div>'+
-    '<span class="pill" style="background:var(--beige);border:none">日序手记 5.2.5 · 50206</span></div>'+
+    '<span class="pill" style="background:var(--beige);border:none">日序手记 5.2.7 · 50208</span></div>'+
     '<button class="card row" data-act="search-open" style="width:100%;padding:11px 16px;margin-top:8px;text-align:left">'+
     '<span class="mut" style="font-size:13px">搜索功能与记录…</span><div class="spacer"></div><span class="chev">›</span></button>';
   h+=setGroup('外观',
@@ -2248,17 +2279,14 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
     setRow('ext-doc','接口说明','深链格式 / 分享接收 / 本地 API·MCP 式 JSON / 安全边界'))+'</div>';
   h+=setGroup('数据与隐私',
     setRow('open-data','备份中心','每天自动 · 历史可搜索 · 导出导入')+
-    setRow('dailyyou-export','导出给 Daily You','旧日记数据保留，JSON 导出（入口撤下，数据不删）')+
-    setRow('dailyyou-import','导入 Daily You JSON','兼容其 JSON/CSV 备份')+
     setRow('open-bin','回收站','已删除 '+binCount+' 条 · 保留 30 天')+
     setRow('open-backup-remind','自动备份','每天一份 · 保留 280 份 · 独立快照')+
     setRow('open-plugins','插件管理','内置四件（形象工坊/课表/备份/一句话）+ 声明式 JSON'));
   h+=setGroup('导出与帮助',
     setRow('export-ics','导出日历 ICS','任务与倒计时')+
-    setRow('export-md','导出日记 Markdown','')+
     setRow('help','使用指引','手势与一句话解析说明')+
     (tasks().some(t=>t.sample)?setRow('clear-samples','清除示例任务','只删带示例标记的任务'):''));
-  h+='<div class="mut" style="text-align:center;font-size:11.5px;margin:22px 0 6px">— 日序手记 5.2.5 · 数据在本机 · schema 7 —</div>';
+  h+='<div class="mut" style="text-align:center;font-size:11.5px;margin:22px 0 6px">— 日序手记 5.2.7 · 数据在本机 · schema 7 —</div>';
   return h}
 function applyAppearance(){const fs=Math.min(116,Math.max(92,+pref('fontScale43','100')||100));
   document.documentElement.style.setProperty('--fs',fs/100);
@@ -2283,36 +2311,6 @@ function purgeEmptyNotes(){let changed=false;
   for(const n of db.inbox||[]){if(!n.deletedAt&&noteIsEmpty(n)){
     n.deletedAt=new Date().toISOString();stamp(n);changed=true}}
   if(changed)commit();return changed}
-function openJournal(date){journalDate=date||today;
-  openSheet('日记',()=>{const j=diaryEntry(journalDate);
-    const mood=live('moods').filter(x=>x.date===journalDate).slice(-1)[0];
-    const hist=live('diary').filter(x=>x.body||safeArr(x.grid).some(g=>g.a)).slice().sort((a,b)=>b.date.localeCompare(a.date));
-    const past=hist.filter(x=>x.date<today&&x.date.slice(5)===today.slice(5));
-    return '<div class="row"><button class="pill" data-act="journal-prev">‹ 前一天</button>'+
-    '<span class="serif" style="font-weight:700;flex:1;text-align:center">'+journalDate+' · '+WD[parseDate(journalDate).getDay()]+'</span>'+
-    '<button class="pill" data-act="journal-next">后一天 ›</button></div>'+
-    '<div class="section-head"><span class="st">此刻心情</span><span class="sm">选分数即保存</span></div>'+
-    '<div class="moodrow">'+['😞','😐','🙂','😊','🤩'].map((f,i)=>
-      '<button class="'+(mood&&mood.score===i+1?'on':'')+'" data-act="mood" data-id="'+(i+1)+'">'+f+'</button>').join('')+'</div>'+
-    '<div class="field" style="margin-top:10px"><label>自由书写</label><textarea id="journal-body" rows="6" placeholder="随便写写…">'+E(j.body||'')+'</textarea></div>'+
-    j.grid.map((g,i)=>'<div class="field"><label>'+E(g.q)+'</label>'+
-      '<textarea data-jgrid="'+i+'" rows="2">'+E(g.a)+'</textarea></div>').join('')+
-    '<div class="section-head"><span class="st">照片</span><span class="sm">'+((j.photos||[]).length)+' 张</span><div class="spacer"></div>'+
-    '<button class="pill" data-act="journal-photo">+ 加照片</button></div>'+
-    ((j.photos||[]).length?'<div class="jphotos">'+j.photos.map((ph,i)=>'<img loading="lazy" decoding="async" src="'+E(ph)+'" data-act="journal-photo-del" data-id="'+i+'" title="点按删除">').join('')+'</div><p class="mut" style="font-size:11px;margin-top:5px">点按照片删除</p>':'<div class="empty">还没有照片</div>')+
-    '<div class="field" style="margin-top:10px"><label>标签（逗号分隔）</label><input id="journal-tags" value="'+E((j.tags||[]).join('，'))+'"></div>'+
-    '<div class="formfoot"><button class="btn-black" data-act="journal-save">保存日记</button></div>'+
-    '<div class="section-head"><span class="st">Daily You 打通</span><span class="sm">JSON 导入 / 导出</span></div>'+
-    '<div class="row" style="flex-wrap:wrap"><button class="pill" data-act="dailyyou-import">导入 Daily You JSON</button>'+
-    '<button class="pill" data-act="dailyyou-export">导出给 Daily You</button></div>'+
-    '<p class="mut" style="font-size:11.5px;line-height:1.6;margin-top:7px">Daily You 无公开实时同步接口：用其 Settings → Backup & Restore → Import From Another App → Daily You (JSON) 互通；导出文件 daily_you_log.json 可直接导入，照片以附件字段保留。本应用导入兼容其 JSON/CSV 导出。</p>'+
-    (past.length?'<div class="section-head"><span class="st">往年今日</span></div>'+
-      past.map(x=>'<div class="note-card" data-act="journal-goto" data-id="'+x.date+'"><p><b>'+x.date+'</b> '+E(x.body||safeArr(x.grid).find(g=>g.a)?.a||'')+'</p></div>').join(''):'')+
-    '<div class="section-head"><span class="st">全部日记</span><span class="sm">'+hist.length+' 天</span></div>'+
-    (hist.length?hist.slice(0,60).map(x=>{const m=live('moods').filter(v=>v.date===x.date).slice(-1)[0];
-      return '<div class="note-card" data-act="journal-goto" data-id="'+x.date+'"><p><b>'+x.date+'</b> '+(m?['','😞','😐','🙂','😊','🤩'][m.score]:'')+' '+E((x.body||safeArr(x.grid).find(g=>g.a)?.a||'').slice(0,80))+'</p>'+
-      '<div class="task-meta">'+((x.photos||[]).length?x.photos.length+' 张照片 · ':'')+E((x.tags||[]).join(' '))+'</div></div>'}).join('')
-      :'<div class="empty">还没有日记，从今天开始</div>')})}
 /* ===== 便签单独一页（4.7.6）：沿用 inbox 条目 + 新字段兼容 =====
    新字段：type(text/voice/photo/list) color checklist[{text,done}]
    audio(dataURL) audioDur(秒) transcript photos[dataURL] ocr tags[] order35
@@ -2692,30 +2690,6 @@ function shareText(text,title){if(isAndroid&&bridgePrompt('rixu.sharetext',
       (title&&!String(text).startsWith(title)?title+'\n':'')+text)==='ok')return;
   if(navigator.share){navigator.share({title:title||'日序手记',text}).catch(()=>{})}
   else{navigator.clipboard&&navigator.clipboard.writeText(text);toast('已复制，可粘贴到系统便签')}}
-function dailyYouExport(){const rows=live('diary').filter(x=>x.body||safeArr(x.grid).some(g=>g.a)).slice().sort((a,b)=>a.date.localeCompare(b.date)).map(j=>{
-  const m=live('moods').filter(x=>x.date===j.date).slice(-1)[0];
-  const text=[j.body,...safeArr(j.grid).filter(g=>g.a).map(g=>'**'+g.q+'**\n'+g.a)].filter(Boolean).join('\n\n');
-  return{id:j.id,date:j.date+'T12:00:00.000',mood:m?m.score:null,text,tags:safeArr(j.tags),images:safeArr(j.photos).map((p,i)=>({name:j.date+'-'+i+'.jpg',data:p}))}});
-  downloadFile(JSON.stringify(rows,null,2),'daily_you_log.json','application/json;charset=utf-8');toast('已导出 Daily You JSON '+rows.length+' 条')}
-function dailyYouImportText(txt,name){let rows=[];
-  if(/\.csv$/i.test(name)){const lines=txt.split(/\r?\n/).filter(Boolean);const head=lines.shift().split(',').map(x=>x.trim().toLowerCase());
-    rows=lines.map(l=>{const c=l.split(',');const o={};head.forEach((h,i)=>o[h]=c[i]);return o})}
-  else{const data=JSON.parse(txt);rows=Array.isArray(data)?data:safeArr(data&&(data.entries||data.logs||data.diary))}
-  let added=0,updated=0;
-  for(const r of rows){if(!r||typeof r!=='object')continue;const rawDate=String(r.date||r.datetime||r.createdAt||r.time||'');const date=rawDate.slice(0,10);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
-    const text=String(r.text||r.body||r.content||r.note||'');if(!text&&!r.mood)continue;
-    const existed=live('diary').some(x=>x.date===date&&(x.body||safeArr(x.grid).some(g=>g.a)));
-    const j=diaryEntry(date);
-    if(text&&!(j.body||'').includes(text))j.body=j.body?j.body+'\n\n'+text:text;
-    if(Array.isArray(r.tags))j.tags=[...new Set([...safeArr(j.tags),...r.tags.map(String)])];
-    const imgs=safeArr(r.images||r.photos);for(const im of imgs){const d=typeof im==='string'?im:(im.data||im.uri||'');
-      if(d&&d.startsWith('data:image')&&!safeArr(j.photos).includes(d)){(j.photos=safeArr(j.photos)).push(d)}}
-    stamp(j);existed?updated++:added++;
-    const score=+r.mood;if(score>=1&&score<=5){let m=live('moods').find(x=>x.date===date);
-      if(!m){m={id:'mood-'+date,date,score,activity:'',time:'12:00',question:'',feelings:[],body:'',photos:[],tags:[],updatedAt:new Date().toISOString(),deletedAt:null};db.moods.push(m)}
-      m.score=Math.round(score);stamp(m)}}
-  commit();return{added,updated}}
 /* ================= 子页：AI / 数据 / 回收站 / 权限 / 插件 / 搜索 ================= */
 /* 5.0 内置 AI 已撤（yun 定不如外部调用）：不读 ai37、不联网调模型，整理由外部 AI 经对外调用写入。 */
 function openData(){openBackupCenter()}
@@ -2849,7 +2823,6 @@ async function openBackupCenter(){try{bkList=await bkAllMeta()}catch(e){bkList=[
     '<div class="chips-row">'+chip('all','全部')+Object.entries(BK_CATS).map(([v,n])=>chip(v,n)).join('')+'</div>'+
     '<div id="bk-list">'+bkListHtml()+'</div>'+
     '<button class="menurow" data-act="export-txt">导出清单 TXT</button>'+
-    '<button class="menurow" data-act="export-md">导出日记 Markdown</button>'+
     '<button class="menurow" data-act="export-ics">导出日历 ICS</button>'})}
 async function openBackupDetail(id){const meta=bkList.find(m=>m.id===id);if(!meta)return;
   openSheet('备份详情',()=>'<p style="line-height:1.8;font-size:13.5px"><b>'+E(BK_CATS[meta.cat]||meta.cat)+'</b> · '+
@@ -2887,6 +2860,7 @@ async function bkDoImport(mode){if(!bkPendingImport)return;
   if(mode==='replace'&&!confirm('整包替换会覆盖当前全部数据，确定？\n动手前会先存一份「导入前」备份。'))return;
   try{await bkCreate('preimport',mode==='replace'?'整包替换前':'合并导入前');
     const r=bkApplyPack(bkPendingImport,mode);bkPendingImport=null;
+    try{comp519AdoptFromSettings(true);comp519SyncNative(comp519Cfg())}catch(e){}
     commit();closeAllSheets();render();
     toast(mode==='replace'?'已整包替换，导入前备份已留底':
       '合并完成：新增 '+r.added+' · 更新 '+r.updated+' · 保留 '+r.kept)}
@@ -3228,7 +3202,7 @@ function extFocusView(){const remain=F.running&&!F.free&&F.endAt?
     remainSec:remain,elapsedSec:F.elapsed,boundTask:F.boundTask||'',
     boundTitle:bound?bound.title:''}}
 function extSnapshotData(){const todays=tasks().filter(t=>t.date===today&&!t.sample);
-  return{version:'5.2.5',build:50206,today,
+  return{version:'5.2.7',build:50208,today,
     header:{sub:'农历'+(lunar(today)?lunar(today).text:'')+' · '+ganzhi(today)},
     summary:{tasks:tasks().length,notes:live('inbox').length,
       habits:habitsAll().filter(h=>habitStatus(h)==='active').length,
@@ -3545,8 +3519,7 @@ const ACTIONS={
   'task-wait':id=>{const t=taskById(id);if(t){t.waiting=!t.waiting;stamp(t);commit();closeAllSheets();render();
     toast(t.waiting?'已标记等待':'已取消等待')}},
   'task-focus':id=>{F.boundTask=id;closeAllSheets();go('focus')},
-  'task-journal':id=>{const t=taskById(id);if(t){const j=diaryEntry(today);
-    j.grid.push({q:'任务转记',a:t.title});stamp(j);commit();closeAllSheets();toast('已写进今日日记')}},
+
   'task-skip':id=>{const t=taskById(id);if(t&&t.repeat){const nd=nextRepeatDate(t);
     if(nd){t.date=nd;t.spawned=false;stamp(t);commit();closeAllSheets();render();toast('已跳过本次，下次 '+nd)}}},
   'filter':id=>{S.filter=id;S._keepScroll=true;render()},
@@ -3750,31 +3723,15 @@ const ACTIONS={
         else{for(const part of txt.split(/\n---+\n|\n(?=# )/)){const raw=part.replace(/^#\s*/,'').trim();if(!raw)continue;
             createNote('text',{raw,source:'系统便签导入'});n++}}
         commit();render();toast('已导入便签 '+n+' 条')}catch(e){toast('导入失败：'+e.message)}};fp.click()},
-  'dailyyou-export':()=>dailyYouExport(),
-  'dailyyou-import':()=>{const fp=$('#filepick');fp.accept='.json,.csv,application/json,text/csv';
-    fp.onchange=async()=>{const f=fp.files[0];if(!f)return;
-      try{const r=dailyYouImportText(await f.text(),f.name);refreshSheet();render();
-        toast('Daily You 导入完成：新增 '+r.added+' · 更新 '+r.updated)}
-      catch(e){toast('导入失败：'+e.message)}};fp.click()},
-  'journal-photo':()=>{const fp=$('#filepick');fp.accept='image/*';fp.multiple=true;
-    fp.onchange=async()=>{const j=diaryEntry(journalDate);j.photos=j.photos||[];
-      for(const f of Array.from(fp.files||[]).slice(0,6)){if(f.size>2500000){toast('照片过大跳过：'+f.name);continue}
-        const data=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)});
-        j.photos.push(data)}
-      fp.multiple=false;stamp(j);commit();refreshSheet();toast('照片已加入日记')};fp.click()},
-  'journal-photo-del':id=>{const j=diaryEntry(journalDate);j.photos.splice(+id,1);stamp(j);commit();refreshSheet()},
-  'journal-prev':()=>{journalDate=shift(journalDate,-1);refreshSheet()},
-  'journal-next':()=>{journalDate=shift(journalDate,1);refreshSheet()},
-  'journal-goto':id=>{journalDate=id;if(S.sheetStack.length&&S.sheetStack[S.sheetStack.length-1].title!=='日记')openJournal(id);else refreshSheet()},
-  'journal-save':()=>{const j=diaryEntry(journalDate);
-    $$('#sheetbody [data-jgrid]').forEach(el=>{j.grid[+el.dataset.jgrid].a=el.value});
-    j.body=$('#journal-body').value;
-    j.tags=$('#journal-tags').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
-    stamp(j);commit();toast('日记已保存');closeSheet();render()},
-  'mood':id=>{const score=+id;let m=live('moods').find(x=>x.date===journalDate);
-    if(!m){m={id:'mood-'+journalDate,date:journalDate,score,activity:'',time:new Date().toTimeString().slice(0,5),
-      question:'',feelings:[],body:'',photos:[],tags:[],updatedAt:new Date().toISOString(),deletedAt:null};db.moods.push(m)}
-    m.score=score;stamp(m);commit();refreshSheet();toast('心情已记录')},
+
+
+
+
+
+
+
+
+
   'note-add':()=>{const v=$('#note-new').value.trim();if(!v)return;
     createNote('text',{raw:v,source:'便签'});refreshSheet();toast('已存为便签')},
   'note-task':id=>{const n=live('inbox').find(x=>x.id===id);if(!n)return;
@@ -3784,9 +3741,7 @@ const ACTIONS={
       tags:t.tags,steps:[],depends:'',waiting:false,repeat:'',sample:false,
       updatedAt:new Date().toISOString(),deletedAt:null});
     n.deletedAt=new Date().toISOString();stamp(n);commit();closeAllSheets();render();toast('已转任务，原文归档')},
-  'note-journal':id=>{const n=live('inbox').find(x=>x.id===id);if(!n)return;
-    const j=diaryEntry(today);j.grid.push({q:'便签转记',a:n.raw});stamp(j);
-    n.deletedAt=new Date().toISOString();stamp(n);commit();refreshSheet();toast('已写进今日日记')},
+
   'note-del':id=>{const n=live('inbox').find(x=>x.id===id);if(n){n.deletedAt=new Date().toISOString();stamp(n);commit();closeAllSheets();render();toast('便签已删除（回收站可恢复）')}},
   'fold-done':()=>{S.foldDone=!S.foldDone;render()},
   'fold-notime':()=>{S.foldNoTime=!S.foldNoTime;render()},
@@ -4089,10 +4044,7 @@ const ACTIONS={
       t.date.replace(/-/g,'')+'\r\nSUMMARY:'+esc(t.title)+'\r\nEND:VEVENT').join('\r\n');
     downloadFile('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//rixu//4.7.3//CN\r\n'+ev+'\r\nEND:VCALENDAR',
       '日序手记-'+today+'.ics','text/calendar;charset=utf-8');toast('已导出 ICS')},
-  'export-md':()=>{const rows=live('diary').slice().sort((a,b)=>a.date.localeCompare(b.date));
-    downloadFile(rows.map(j=>'# '+j.date+'\n\n'+safeArr(j.grid).filter(g=>g.a).map(g=>'**'+g.q+'**\n\n'+g.a).join('\n\n')+
-      (j.body?'\n\n'+j.body:'')).join('\n\n---\n\n'),'日序手记-日记.md','text/markdown;charset=utf-8');
-    toast('已导出日记 Markdown')},
+
   'export-txt':()=>{downloadFile(tasks().map(t=>(t.done?'☑ ':'☐ ')+t.date+' '+(t.time||'')+' '+t.title).join('\n'),
     '日序手记-清单.txt','text/plain;charset=utf-8');toast('已导出清单 TXT')},
   'help':()=>openSheet('使用指引',()=>'<div style="line-height:1.9;font-size:14px">'+
@@ -4126,10 +4078,12 @@ function bindPage(root){const q=sel=>root?root.querySelector(sel):$(sel);
   const cn=q('#companion-name');if(cn)cn.addEventListener('change',()=>{
     setPref('companionName47',cn.value.trim());comp519Save(comp519Cfg());commit();
     toast(cn.value.trim()?'陪伴者名字已保存，三处同步':'陪伴者名字已清空')});
-  const cs=q('#comp-size');if(cs)cs.addEventListener('input',()=>{
-    const n=q('#comp-size-n');if(n)n.textContent=cs.value+'px';
-    const c=comp519Cfg();c.size=+cs.value;setPref('companion519',JSON.stringify(c));renderComp519();
-    clearTimeout(cs._t);cs._t=setTimeout(()=>{comp519Save(comp519Cfg());commit()},400)});
+  const cs=q('#comp-size');if(cs){const saveSize=()=>{const c=comp519Cfg();c.size=+cs.value;
+      comp519Save(c,{native:false})};
+    cs.addEventListener('input',()=>{const n=q('#comp-size-n');if(n)n.textContent=cs.value+'px';
+      saveSize();clearTimeout(cs._t);
+      cs._t=setTimeout(()=>{comp519SyncNative(comp519Cfg());commit();flushSave()},300)});
+    cs.addEventListener('change',()=>{saveSize();comp519SyncNative(comp519Cfg());commit();flushSave()})}
   const sk=q('#pl-seek');if(sk)sk.addEventListener('input',()=>{
     if(customAudio&&customAudio.duration)customAudio.currentTime=sk.value/1000*customAudio.duration;plPaintTime()});
   const vol=q('#noise-vol');if(vol)vol.addEventListener('input',()=>{F.vol=+vol.value;
@@ -4663,37 +4617,72 @@ function openAlarmMirror(){const m=alarmMirror(false);
       E(String(r.hour??''))+':'+E(String(r.minute??''))+'</div></div></div>').join(''):'')+
     '<button class="btn-black" data-act="alarm-mirror-now" style="width:100%;padding:11px 0;margin-top:12px">重新回读对账</button>'+
     (next?'<button class="btn-beige" data-act="alarm-next-task" style="width:100%;padding:11px 0;margin-top:9px">把下个闹钟建成提醒任务</button>':''))}
-let autoSyncTimer=null;
+let autoSyncTimer=null,_alarmSyncTimer=null;
 function autoSyncAll(){if(!isAndroid||SHOT)return;
-  /* 5.0 四路同步拆开错峰：不再同一帧连跑同步桥 */
+  /* 5.2.7：任务增删改后闹钟登记走快车道（250ms 合并连点），
+     不再等 1.8 秒空闲队列——删了任务闹钟还留着、加了任务半天不登记。 */
+  clearTimeout(_alarmSyncTimer);
+  _alarmSyncTimer=setTimeout(()=>{try{syncAlarms()}catch(e){}},250);
   clearTimeout(autoSyncTimer);
   autoSyncTimer=setTimeout(()=>{
-    idleTask('syncAlarms',()=>syncAlarms());
     idleTask('pinned',()=>pinnedBridge());
     idleTask('calSync',()=>calSyncAuto(false));
     idleTask('mirror',()=>alarmMirror(false));
     idleTask('extSnapshot',()=>extSnapshotPush());
   },1800)}
 /* 系统闹钟同步（安卓）：未来任务/习惯登记原生闹钟，应用关着也响；签名不变不重复登记 */
+/*ALARMPLAN-BEGIN*/
+/* 5.2.7 任务↔闹钟单源对账：增/删/改/完成都走这里。
+   prev: {key:{slot,sig}} 上次登记；items: [{key,base,span,epoch,open,title,payload}]
+   返回 {register:[...],cancel:[slot...],next:{key:{slot,sig}}} 纯函数可探针。 */
+function alarmPlan(items,prev,force){
+  prev=prev&&typeof prev==='object'?prev:{};
+  const used=new Map(),next={},register=[];
+  const hashSlot=(key,base,span)=>{let h=0;for(const ch of String(key))h=(h*31+ch.charCodeAt(0))>>>0;return base+h%span};
+  for(const it of items){
+    let slot=prev[it.key]&&+prev[it.key].slot;
+    if(!slot||slot<it.base||slot>=it.base+it.span||used.has(slot)){
+      slot=hashSlot(it.key,it.base,it.span);
+      let guard=0;while(used.has(slot)&&guard++<it.span)slot=it.base+(slot-it.base+1)%it.span;
+    }
+    used.set(slot,it.key);
+    const sig=[it.epoch,it.open,it.title].join('|');
+    next[it.key]={slot,sig};
+    if(force||!prev[it.key]||prev[it.key].slot!==slot||prev[it.key].sig!==sig)
+      register.push({...it,slot});
+  }
+  const cancel=[];
+  for(const key of Object.keys(prev)){
+    if(!next[key]&&prev[key]&&+prev[key].slot)cancel.push(+prev[key].slot);
+  }
+  return{register,cancel,next};
+}
+/*ALARMPLAN-END*/
+let _alarmForce526=true; /* 每会话首同步强制重登记，防原生登记丢失后签名去重挡住 */
 function syncAlarms(){if(!isAndroid||!db)return;try{sysClockSync(false);
   const now=Date.now(),items=[];
-  const cheap=sigHash(tasks().filter(t=>!t.done&&t.time&&!t.sample).map(t=>t.id+t.date+t.time+(t.lead||0)+t.title).join('|')
-    +habitsAll().filter(h=>habitStatus(h)==='active'&&h.alarm35).map(h=>h.id+h.alarm35).join('|'));
-  if(pref('alarmCheapSig478')===cheap&&pref('alarmSyncSig'))return;setPref('alarmCheapSig478',cheap);
-  const slotOf=(id,base,span)=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return base+h%span};
   for(const t of tasks()){if(t.done||!t.time||t.sample)continue;
     const due=Date.parse(t.date+'T'+t.time+':00')-(t.lead||0)*60000;
-    if(due>now&&due<now+7*86400e3)items.push([slotOf(t.id,100,280),due,'open:t:'+t.id,
-      String(t.title).replace(/\|/g,' '),
-      encodeURIComponent(JSON.stringify(taskNotifyPayload(t)))])}
+    if(due>now&&due<now+7*86400e3)items.push({key:'t:'+t.id,base:100,span:280,epoch:due,
+      open:'open:t:'+t.id,title:String(t.title).replace(/\|/g,' '),
+      payload:encodeURIComponent(JSON.stringify(taskNotifyPayload(t)))})}
   for(const h of habitsAll()){if(habitStatus(h)!=='active'||!h.alarm35)continue;
     let at=Date.parse(today+'T'+h.alarm35+':00');if(at<=now)at+=86400e3;
-    items.push([slotOf(h.id,400,90),at,'open:h:'+h.id,'习惯 · '+h.text])}
-  const sig=sigHash(items.map(x=>x.join('|')).sort().join('\n'));
-  if(pref('alarmSyncSig')===sig)return;setPref('alarmSyncSig',sig);
-  for(const [slot,epoch,open,title,payload] of items.slice(0,60))
-    bridgePrompt('rixu.alarm',slot+'|'+epoch+'|'+open+'|'+String(title).replace(/\|/g,' ')+
-      (payload?'|'+payload:''))}catch(e){}}
+    items.push({key:'h:'+h.id,base:400,span:90,epoch:at,open:'open:h:'+h.id,
+      title:'习惯 · '+String(h.text).replace(/\|/g,' ')})}
+  items.sort((a,b)=>a.epoch-b.epoch);
+  const capped=items.slice(0,60);
+  let prev={};try{prev=JSON.parse(pref('alarmReg526','{}'))||{}}catch(e){}
+  const plan=alarmPlan(capped,prev,_alarmForce526);_alarmForce526=false;
+  /* 先取消已删/已完成/改走的，再登记新增/改时间的——顺序不能反 */
+  for(const slot of plan.cancel)bridgePrompt('rixu.alarm',slot+'|0||');
+  for(const it of plan.register)
+    bridgePrompt('rixu.alarm',it.slot+'|'+it.epoch+'|'+it.open+'|'+it.title+
+      (it.payload?'|'+it.payload:''));
+  setPref('alarmReg526',JSON.stringify(plan.next));
+  /* 旧签名键清掉，避免旧逻辑残留误判 */
+  setPref('alarmSyncSig','');setPref('alarmCheapSig478','');
+}catch(e){}}
 /* 通知动作/点击入站：点通知进列表页不进编辑页；完成/延后/删除/打卡/专注控制当场执行 */
 
 /* ===== 原生 JS 钩子（4.7.6 对接清单） ===== */
@@ -4799,7 +4788,9 @@ function nativePull(){try{if(!isAndroid||!db)return;
 window.nativePull=nativePull;
 function checkDay(){const n=iso(new Date());if(n===today)return false;const was=today;today=n;if(S.selDate===was)S.selDate=n;_extSnapSig='';render();extSnapshotPush();return true}
 window.checkDay=checkDay;
-function focusResync(){checkDay();nativePull();if(F.running&&focusSyncClock())paintFocus();focusBridge()}
+function focusResync(){checkDay();nativePull();if(F.running&&focusSyncClock())paintFocus();focusBridge();
+  if(isAndroid&&window._focusJustFinished&&Date.now()-window._focusJustFinished<600000){
+    window._focusJustFinished=0;bridgePrompt('rixu.alarmstop','')}}
 window.focusResync=focusResync;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)focusResync()});
 window.addEventListener('focus',focusResync);
@@ -4916,7 +4907,7 @@ function shotData(){const out={};for(const g of GROUPS)out[g]=[];
     idleTask('nativeSync',nativeSyncNow);
     idleTask('calSync',()=>calSyncAuto(false));
     idleTask('guides',()=>{firstRunNotifGuide();firstRunCalGuide()});
-    idleTask('comp519',()=>comp519Save(comp519Cfg()))},1800);
+    idleTask('comp519',()=>{comp519AdoptNative();comp519Save(comp519Cfg())})},1800);
 })();
 </script>
 </body>

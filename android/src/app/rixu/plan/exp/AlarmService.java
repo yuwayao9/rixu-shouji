@@ -41,14 +41,20 @@ public class AlarmService extends Service {
     private PowerManager.WakeLock wakeLock;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int slot;
+    private static volatile AlarmService instance;
+    private volatile int generation;
     private String open = "";
     private String title = "日序手记提醒";
     private int notifId;
 
     public static void ring(Context ctx, int slot, String open, String title) {
+        ring(ctx, slot, open, title, 0);
+    }
+    public static void ring(Context ctx, int slot, String open, String title, long epoch) {
         Intent i = new Intent(ctx, AlarmService.class);
         i.setAction(ACT_RING);
         i.putExtra("slot", slot);
+        i.putExtra("epoch", epoch);
         i.putExtra("open", open == null ? "" : open);
         i.putExtra("title", title == null ? "日序手记提醒" : title);
         try {
@@ -61,16 +67,36 @@ public class AlarmService extends Service {
     }
 
     private static volatile boolean ringing = false;
+    public static boolean isRinging() { return ringing; }
+
+    /* 5.2.6 关铃可靠化：旧版 stopRinging 靠 startService(ACT_STOP)，
+       后台启动限制/ColorOS 下被系统拦掉就关不掉；ringing 静态标记在
+       进程重启后为 false 时更是直接 return。现在直接停实例 + stopService
+       （后台可调）+ 取消通知，永不 startService。 */
     public static void stopRinging(Context ctx) {
-        /* 5.0.1：没在响就不 startService。通知按钮/进界面到处调 stopRinging，
-           每次都拉起一个服务进程组件，是通知时卡顿的来源之一。 */
-        if (!ringing) return;
+        AlarmService inst = instance;
+        if (inst != null) { try { inst.stopEverything(); } catch (Exception ignored) {} }
+        ringing = false;
+        try { ctx.stopService(new Intent(ctx, AlarmService.class)); } catch (Exception ignored) {}
         try {
-            Intent i = new Intent(ctx, AlarmService.class);
-            i.setAction(ACT_STOP);
-            ctx.startService(i);
-        } catch (Exception ignored) {
-        }
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            int last = AlarmScheduler.prefs(ctx).getInt("lastRingNotifId", 0);
+            if (nm != null && last != 0) nm.cancel(last);
+        } catch (Exception ignored) {}
+    }
+
+    /** 用户明确关掉某 slot：取消双登记（防备份闹钟迟到再响）+ 记 dismissed 挡迟到触发。 */
+    public static void dismiss(Context ctx, int slot) {
+        try { AlarmScheduler.cancel(ctx, slot); } catch (Exception ignored) {}
+        if (slot == 900) { try { Notifier.cancelFocus(ctx); } catch (Exception ignored) {} }
+        stopRinging(ctx);
+    }
+
+    public static void snooze(Context ctx, int slot, String open, String title) {
+        long at = System.currentTimeMillis() + 10 * 60_000L;
+        try { AlarmScheduler.schedule(ctx, slot, at, open == null ? "" : open,
+                title == null ? "日序手记提醒" : title); } catch (Exception ignored) {}
+        stopRinging(ctx);
     }
 
     @Override
@@ -80,14 +106,17 @@ public class AlarmService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACT_RING : intent.getAction();
         if (ACT_STOP.equals(action)) {
+            int s = intent == null ? slot : intent.getIntExtra("slot", slot);
+            try { AlarmScheduler.cancel(this, s); } catch (Exception ignored) {}
             try { stopEverything(); } catch (Exception ignored) {}
             stopSelf();
             return START_NOT_STICKY;
         }
         if (ACT_SNOOZE.equals(action)) {
-            long at = System.currentTimeMillis() + 10 * 60_000L;
-            try { AlarmScheduler.schedule(this, slot, at, open == null ? "" : open, title == null ? "日序手记提醒" : title); } catch (Exception ignored) {}
-            try { stopEverything(); } catch (Exception ignored) {}
+            int s = intent == null ? slot : intent.getIntExtra("slot", slot);
+            String o = intent == null ? open : intent.getStringExtra("open");
+            String ti = intent == null ? title : intent.getStringExtra("title");
+            snooze(this, s, o == null ? open : o, ti == null ? title : ti);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -98,7 +127,21 @@ public class AlarmService extends Service {
             title = intent.getStringExtra("title");
             if (title == null || title.isEmpty()) title = "日序手记提醒";
         }
+        instance = this;
         notifId = 2000 + slot;
+        AlarmScheduler.prefs(this).edit().putInt("lastRingNotifId", notifId).apply();
+        /* 5.2.6：已被用户关掉的 slot，迟到的备份登记触发直接吞掉，不再响第二遍 */
+        if (slot != 999) {
+            long dismissed = AlarmScheduler.prefs(this).getLong("dismissed_" + slot, 0);
+            long epoch = intent == null ? 0 : intent.getLongExtra("epoch", 0);
+            if (dismissed > 0 && System.currentTimeMillis() - dismissed < 15 * 60_000L
+                    && (epoch == 0 || epoch <= dismissed)) {
+                ringing = false; stopSelf(); return START_NOT_STICKY;
+            }
+        }
+        /* 双登记任一先到就撤掉另一份，防关铃后另一份迟到再响 */
+        try { AlarmScheduler.cancelRegistrations(this, slot); } catch (Exception ignored) {}
+        if (slot == 900) { try { Notifier.cancelFocus(this); } catch (Exception ignored) {} }
         // 已响过的登记清掉（延后/重复登记由页面 nativeSync 重新排）
         if (slot != 999) {
             SharedPreferences p = AlarmScheduler.prefs(this);
@@ -195,10 +238,18 @@ public class AlarmService extends Service {
         return b.build();
     }
 
+    /* 5.2.6：通知动作走广播，不走 getService——后台 startService 在
+       Android 12+/ColorOS 会被拦，表现为点「停止响铃」没反应。广播必达，
+       ActionReceiver 里直接停实例。 */
     private PendingIntent servicePi(String action, int req) {
-        Intent i = new Intent(this, AlarmService.class);
-        i.setAction(action);
-        return PendingIntent.getService(this, req, i,
+        Intent i = new Intent(this, ActionReceiver.class);
+        i.setAction("app.rixu.plan.exp.NOTIF_ACTION");
+        i.putExtra("cmd", ACT_SNOOZE.equals(action) ? "alarmsnooze" : "alarmstop");
+        i.putExtra("slot", slot);
+        i.putExtra("open", open);
+        i.putExtra("title", title);
+        i.putExtra("nid", notifId);
+        return PendingIntent.getBroadcast(this, req, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -208,6 +259,7 @@ public class AlarmService extends Service {
     }
 
     private void startSound() {
+        final int gen = ++generation;
         stopSound();
         if (!AlarmScheduler.prefs(this).getBoolean("alarmSound", true)) return; // 响铃开关关：只弹通知
         Uri found = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
@@ -223,9 +275,9 @@ public class AlarmService extends Service {
                     .build());
             player.setDataSource(this, uri);
             player.setLooping(true);
-            player.setOnErrorListener((mp, what, extra) -> { playFallback(uri); return true; });
+            player.setOnErrorListener((mp, what, extra) -> { if (gen == generation && ringing) playFallback(uri); return true; });
             /* 5.0.1 异步 prepare：同步 prepare 在主线程解码铃声，通知到点就卡一帧/ANR */
-            player.setOnPreparedListener(mp -> { try { mp.start(); } catch (Exception ignored) {} });
+            player.setOnPreparedListener(mp -> { try { if (gen == generation && ringing) mp.start(); } catch (Exception ignored) {} });
             player.prepareAsync();
         } catch (Exception e) {
             playFallback(uri);
@@ -284,6 +336,8 @@ public class AlarmService extends Service {
 
     private void stopEverything() {
         ringing = false;
+        generation++;
+        if (instance == this) instance = null;
         try { handler.removeCallbacksAndMessages(null); } catch (Exception ignored) {}
         stopSound();
         try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) {}

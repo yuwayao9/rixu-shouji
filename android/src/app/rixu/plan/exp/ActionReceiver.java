@@ -35,6 +35,16 @@ public class ActionReceiver extends BroadcastReceiver {
         } catch (Exception ignored) {}
         String cmd = intent.getStringExtra("cmd");
         if (cmd == null || cmd.isEmpty()) return;
+        /* 5.2.6 闹钟关铃/延后：广播直达，不写 pending、不拉界面 */
+        if (cmd.equals("alarmstop")) {
+            AlarmService.dismiss(context, intent.getIntExtra("slot", 0));
+            return;
+        }
+        if (cmd.equals("alarmsnooze")) {
+            AlarmService.snooze(context, intent.getIntExtra("slot", 0),
+                    intent.getStringExtra("open"), intent.getStringExtra("title"));
+            return;
+        }
         // 习惯延后 1 小时：原生直接登记一小时后再提醒，不进页面、不写 pending
         if (cmd.startsWith("habitsnooze60:")) {
             String rest = cmd.substring(14);

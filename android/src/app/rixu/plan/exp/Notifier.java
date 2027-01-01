@@ -694,7 +694,9 @@ public final class Notifier {
             SharedPreferences p = prefs(ctx);
             String state = p.getString("focusState", "");
             long endAt = p.getLong("focusEndAt", 0);
-            if ("running".equals(state) && endAt > System.currentTimeMillis()) {
+            if ("running".equals(state) && endAt > 0 && endAt <= System.currentTimeMillis()) {
+                cancelFocus(ctx);
+            } else if ("running".equals(state) && endAt > System.currentTimeMillis()) {
                 showFocus(ctx, "running", p.getString("focusTitle", "自由专注"),
                         endAt, ceilRemain(endAt, System.currentTimeMillis()),
                         p.getLong("focusTotal", 0));

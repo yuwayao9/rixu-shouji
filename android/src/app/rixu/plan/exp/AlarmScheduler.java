@@ -24,8 +24,12 @@ public final class AlarmScheduler {
     }
 
     public static PendingIntent operationIntent(Context ctx, int slot, String open, String title) {
+        return operationIntent(ctx, slot, open, title, 0);
+    }
+    public static PendingIntent operationIntent(Context ctx, int slot, String open, String title, long epoch) {
         Intent i = new Intent(ctx, AlarmReceiver.class);
         i.putExtra("slot", slot);
+        i.putExtra("epoch", epoch);
         i.putExtra("open", open == null ? "" : open);
         i.putExtra("title", title == null ? "" : title);
         return PendingIntent.getBroadcast(ctx, 1000 + slot, i,
@@ -43,6 +47,8 @@ public final class AlarmScheduler {
 
     /** 登记一个闹钟并持久化；epoch<=now 只登记不响由调用方保证。返回用的方式。 */
     public static String schedule(Context ctx, int slot, long epoch, String open, String title) {
+        /* 重新登记 = 新意图，清掉 dismissed，否则延后/改时间后的闹钟会被挡 */
+        prefs(ctx).edit().remove("dismissed_" + slot).apply();
         prefs(ctx).edit().putString("alarm_" + slot,
                 epoch + "|" + (open == null ? "" : open) + "|" + (title == null ? "" : title)).apply();
         return scheduleRaw(ctx, slot, epoch, open, title);
@@ -51,7 +57,7 @@ public final class AlarmScheduler {
     public static String scheduleRaw(Context ctx, int slot, long epoch, String open, String title) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return "none";
-        PendingIntent pi = operationIntent(ctx, slot, open, title);
+        PendingIntent pi = operationIntent(ctx, slot, open, title, epoch);
         // 3.6.16 双登记：闹钟时钟级 + 精确闹钟备份（不同 PendingIntent，任一被系统清理另一个仍响；
         // AlarmService 按 slot 做 2 分钟去重，不会响两次）
         boolean clock = false, exact = false;
@@ -64,6 +70,7 @@ public final class AlarmScheduler {
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
                 Intent bi = new Intent(ctx, AlarmReceiver.class);
                 bi.putExtra("slot", slot);
+                bi.putExtra("epoch", epoch);
                 bi.putExtra("open", open == null ? "" : open);
                 bi.putExtra("title", title == null ? "" : title);
                 PendingIntent backup = PendingIntent.getBroadcast(ctx, 6000 + slot, bi,
@@ -89,7 +96,23 @@ public final class AlarmScheduler {
         }
     }
 
+    /** 只撤系统登记（双份），保留 prefs 记录；响铃已触发时用。 */
+    public static void cancelRegistrations(Context ctx, int slot) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = operationIntent(ctx, slot, "", "");
+        if (am != null) am.cancel(pi);
+        pi.cancel();
+        try {
+            Intent bi = new Intent(ctx, AlarmReceiver.class);
+            PendingIntent backup = PendingIntent.getBroadcast(ctx, 6000 + slot, bi,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (backup != null) { if (am != null) am.cancel(backup); backup.cancel(); }
+        } catch (Exception ignored) {}
+    }
+
     public static void cancel(Context ctx, int slot) {
+        /* 5.2.6：取消即记 dismissed，迟到的备份触发在 AlarmService 被吞 */
+        prefs(ctx).edit().putLong("dismissed_" + slot, System.currentTimeMillis()).apply();
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         PendingIntent pi = operationIntent(ctx, slot, "", "");
         if (am != null) am.cancel(pi);
@@ -125,7 +148,9 @@ public final class AlarmScheduler {
         // 番茄进行中：恢复结束闹钟与常驻通知
         String state = p.getString("focusState", "");
         long endAt = p.getLong("focusEndAt", 0);
-        if ("running".equals(state) && endAt > now) {
+        if ("running".equals(state) && endAt > 0 && endAt <= now) {
+            Notifier.cancelFocus(ctx); /* 专注已到点：清残留常驻通知，不复活 */
+        } else if ("running".equals(state) && endAt > now) {
             Notifier.scheduleFocusEnd(ctx, endAt, p.getString("focusTitle", "自由专注"));
             Notifier.showFocus(ctx, state, p.getString("focusTitle", "自由专注"),
                     endAt, (endAt - now) / 1000, p.getLong("focusTotal", 0));

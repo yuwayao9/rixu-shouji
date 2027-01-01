@@ -765,6 +765,8 @@ public class MainActivity extends Activity {
                     return floatingCmd(payload);
                 case "rixu.companion":
                     return CompanionWidget.saveCfg(this, payload);
+                case "rixu.companionget":
+                    return CompanionWidget.cfg(this).toString();
                 case "rixu.companionwidget":
                     return requestCompanionWidget();
                 case "rixu.keepalive":
