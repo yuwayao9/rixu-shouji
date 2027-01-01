@@ -15,18 +15,21 @@
 
 <table align="center">
   <tr>
-    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-5.2.5.apk"><b>⬇ Android APK</b></a><br><sub>v5.2.5 · 28.3 MB · self-signed</sub></td>
-    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-setup-5.2.5.exe"><b>⬇ Windows installer</b></a><br><sub>v5.2.5 · 90.6 MB · unsigned</sub></td>
+    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-5.2.8.apk"><b>⬇ Android APK</b></a><br><sub>v5.2.8 · 28.3 MB · self-signed</sub></td>
+    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-setup-5.2.8.exe"><b>⬇ Windows installer</b></a><br><sub>v5.2.8 · 90.6 MB · unsigned</sub></td>
     <td align="center"><a href="src/index.html"><b>Single-file web version</b></a><br><sub>Open in a browser · works offline</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>Current version <b>5.2.5</b> (build 50206 · versionCode 10096 · data schema v7) · <a href="https://github.com/yuwayao9/rixu-shouji/releases/tag/v5.2.5">Release notes</a> · <a href="CHANGELOG.md">Changelog</a></sub></p>
+<p align="center"><sub>Current version <b>5.2.8</b> (build 50209 · versionCode 10099 · data schema v7) · <a href="https://github.com/yuwayao9/rixu-shouji/releases/tag/v5.2.8">Release notes</a> · <a href="CHANGELOG.md">Changelog</a></sub></p>
 
-## ✨ What's new in 5.2.5
+## ✨ What's new in 5.2.8
 
 |  |  |
 |---|---|
+| 🖥️ **Real Windows desktop UI** | Sidebar + multi-column + Ctrl K search + shortcuts, no copied phone bottom bar; responsive |
+| ⏰ **Strong focus-end alert** | Looping alarm + strong vibration + full-screen notice on phone; looping chime + banner + taskbar flash on PC; stop silences instantly |
+| 🔔 **Task-alarm sync** | Add registers, delete/complete cancels, edit reschedules; companion size remembered, Daily You/diary removed |
 | 🗄️ **Backup centre** | Automatic daily backups, keeping **280 copies** before rotating the oldest automatic ones; searchable, categorised history; import diff preview with an automatic restore point |
 | 🌊 **Focus Live Update** | The fluid-cloud capsule countdown refreshes every second from the same source as the in-app timer — no more stuck numbers; pause freezes, resume recalculates; closing focus no longer opens the system clock, white noise stops/resumes with focus |
 | 📝 **Notes in sync** | Today collection and notes wall share one data source: view all, new notes on top, empty drafts cleaned up, counts always agree |
@@ -47,7 +50,7 @@
   </tr>
 </table>
 
-<p align="center"><sub>Real 5.2.5 renders with demo data. No personal information.</sub></p>
+<p align="center"><sub>Real 5.2.8 renders with demo data. No personal information.</sub></p>
 
 ## 🧩 Features
 
@@ -77,7 +80,7 @@ Rixu Shouji has **no built-in AI and stores no API keys**. An external AI assist
 | Share receiver | Share text from other apps, turn it into a task or note in one step |
 | Local API | `127.0.0.1:18765`, off by default, token required, localhost only |
 
-> The "AI Call Centre" (tool registry, per-caller scopes, audit & undo, encrypted relay) is in **preview and not shipped in 5.2.5**; the HarmonyOS version is a skeleton, also unreleased.
+> The "AI Call Centre" (tool registry, per-caller scopes, audit & undo, encrypted relay) is in **preview and not shipped in 5.2.8**; the HarmonyOS version is a skeleton, also unreleased.
 
 ### Local plugins
 
@@ -95,18 +98,18 @@ Declarative, no remote code, only for real gaps: course-table import, backup rem
 
 ### Android
 
-Download [rixu-shouji-5.2.5.apk](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-5.2.5.apk) and install; upgrades keep your data. Package `app.rixu.plan.exp`, **self-signed, not on any app store** — an "unknown source" prompt is expected. Only download from this repo's Releases and verify the hash.
+Download [rixu-shouji-5.2.8.apk](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-5.2.8.apk) and install; upgrades keep your data. Package `app.rixu.plan.exp`, **self-signed, not on any app store** — an "unknown source" prompt is expected. Only download from this repo's Releases and verify the hash.
 
 ### Windows
 
-Download [rixu-shouji-setup-5.2.5.exe](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-setup-5.2.5.exe) and run it (per-user install, no admin needed); upgrades keep your data. **The installer is unsigned** — if SmartScreen appears, confirm the source and choose "More info → Run anyway". Requires the Edge WebView2 Runtime.
+Download [rixu-shouji-setup-5.2.8.exe](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-setup-5.2.8.exe) and run it (per-user install, no admin needed); upgrades keep your data. **The installer is unsigned** — if SmartScreen appears, confirm the source and choose "More info → Run anyway". Requires the Edge WebView2 Runtime.
 
 ### SHA-256
 
 | File | SHA-256 |
 |---|---|
-| `rixu-shouji-5.2.5.apk` | `dc2189e01e7c7c473bfdbc0bdc4de9aafac9d77e78813c1e75966a1f7827f386` |
-| `rixu-shouji-setup-5.2.5.exe` | `b3467ad53fb5718bbcc6853dc11eb2b256b825e7ae4327e0e12fc7946070e044` |
+| `rixu-shouji-5.2.8.apk` | `81baaaa8eb304608783fc4a9488520788b186b1953568a8f675fffa288de2645` |
+| `rixu-shouji-setup-5.2.8.exe` | `cc26a11c61e8c4b2b5e501549dec3e8b82d4d570975aa4a5ccd015d433c35664` |
 
 ## 🛠️ How it's built
 

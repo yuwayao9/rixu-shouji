@@ -15,18 +15,21 @@
 
 <table align="center">
   <tr>
-    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-5.2.5.apk"><b>⬇ Android APK</b></a><br><sub>v5.2.5 · 28.3 MB · 自簽名</sub></td>
-    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-setup-5.2.5.exe"><b>⬇ Windows 安裝包</b></a><br><sub>v5.2.5 · 90.6 MB · 未簽名</sub></td>
+    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-5.2.8.apk"><b>⬇ Android APK</b></a><br><sub>v5.2.8 · 28.3 MB · 自簽名</sub></td>
+    <td align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-setup-5.2.8.exe"><b>⬇ Windows 安裝包</b></a><br><sub>v5.2.8 · 90.6 MB · 未簽名</sub></td>
     <td align="center"><a href="src/index.html"><b>單檔案網頁版</b></a><br><sub>瀏覽器直接開啟 · 離線可用</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>目前版本 <b>5.2.5</b>（build 50206 · versionCode 10096 · 資料 schema v7）· <a href="https://github.com/yuwayao9/rixu-shouji/releases/tag/v5.2.5">Release 說明</a> · <a href="CHANGELOG.md">更新日誌</a></sub></p>
+<p align="center"><sub>目前版本 <b>5.2.8</b>（build 50209 · versionCode 10099 · 資料 schema v7）· <a href="https://github.com/yuwayao9/rixu-shouji/releases/tag/v5.2.8">Release 說明</a> · <a href="CHANGELOG.md">更新日誌</a></sub></p>
 
-## ✨ 5.2.5 新版亮點
+## ✨ 5.2.8 新版亮點
 
 |  |  |
 |---|---|
+| 🖥️ **Windows 真桌面介面** | 左側邊欄 + 多欄 + Ctrl K 搜尋 + 快捷鍵，不再複製手機底欄窄列；縮放自適應 |
+| ⏰ **專注結束強提醒** | 手機循環鈴 + 強震 + 全屏通知，電腦循環鈴 + 橫幅 + 工作列閃爍；停止立刻靜音不復響 |
+| 🔔 **任務鬧鐘同步** | 任務新增登記、刪除/完成取消、改時間重登記；掛件大小記住，Daily You/日記入口已刪 |
 | 🗄️ **備份中心** | 每天自動備份，保留 **280 份**才輪刪最舊的自動備份；歷史可搜尋、按類別篩選，匯入前先看差異預覽，自動留還原點 |
 | 🌊 **專注流體雲** | 膠囊倒數計時每秒與軟體內同源更新，不再卡住；暫停凍結、繼續重算；關專注不再彈系統時鐘，白噪音隨專注自動停 / 續 |
 | 📝 **便籤同步** | 今日集合與便籤牆同一資料來源：查看全部、新建置頂、空草稿自動清理，計數兩處一致 |
@@ -47,7 +50,7 @@
   </tr>
 </table>
 
-<p align="center"><sub>截圖為 5.2.5 真實渲染（示範資料），不含任何真實個人資訊。</sub></p>
+<p align="center"><sub>截圖為 5.2.8 真實渲染（示範資料），不含任何真實個人資訊。</sub></p>
 
 ## 🧩 功能
 
@@ -77,7 +80,7 @@
 | 分享接收 | 從其他應用分享文字進來，一步變任務或便籤 |
 | 本地 API | `127.0.0.1:18765`，預設關閉、需權杖，僅本機可達 |
 
-> 「AI 呼叫中心」（工具註冊表、逐項授權、稽核撤銷、加密中繼）目前是**預覽階段，未隨 5.2.5 發布**；鴻蒙版為骨架階段，同樣未發布。
+> 「AI 呼叫中心」（工具註冊表、逐項授權、稽核撤銷、加密中繼）目前是**預覽階段，未隨 5.2.8 發布**；鴻蒙版為骨架階段，同樣未發布。
 
 ### 本地插件
 
@@ -95,18 +98,18 @@
 
 ### Android
 
-下載 [rixu-shouji-5.2.5.apk](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-5.2.5.apk) 點開安裝，覆蓋升級資料保留。套件名 `app.rixu.plan.exp`，**自簽名、未上架應用商店**，出現未知來源提示屬正常現象——請只從本倉庫 Release 下載並核對雜湊。
+下載 [rixu-shouji-5.2.8.apk](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-5.2.8.apk) 點開安裝，覆蓋升級資料保留。套件名 `app.rixu.plan.exp`，**自簽名、未上架應用商店**，出現未知來源提示屬正常現象——請只從本倉庫 Release 下載並核對雜湊。
 
 ### Windows
 
-下載 [rixu-shouji-setup-5.2.5.exe](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.5/rixu-shouji-setup-5.2.5.exe) 雙擊安裝（目前使用者目錄，無需管理員），覆蓋升級保資料。**安裝包未簽名**，SmartScreen 提示時確認來源後選「更多資訊 → 仍要執行」。需要 Edge WebView2 Runtime。
+下載 [rixu-shouji-setup-5.2.8.exe](https://github.com/yuwayao9/rixu-shouji/releases/download/v5.2.8/rixu-shouji-setup-5.2.8.exe) 雙擊安裝（目前使用者目錄，無需管理員），覆蓋升級保資料。**安裝包未簽名**，SmartScreen 提示時確認來源後選「更多資訊 → 仍要執行」。需要 Edge WebView2 Runtime。
 
 ### 雜湊校驗（SHA-256）
 
 | 檔案 | SHA-256 |
 |---|---|
-| `rixu-shouji-5.2.5.apk` | `dc2189e01e7c7c473bfdbc0bdc4de9aafac9d77e78813c1e75966a1f7827f386` |
-| `rixu-shouji-setup-5.2.5.exe` | `b3467ad53fb5718bbcc6853dc11eb2b256b825e7ae4327e0e12fc7946070e044` |
+| `rixu-shouji-5.2.8.apk` | `81baaaa8eb304608783fc4a9488520788b186b1953568a8f675fffa288de2645` |
+| `rixu-shouji-setup-5.2.8.exe` | `cc26a11c61e8c4b2b5e501549dec3e8b82d4d570975aa4a5ccd015d433c35664` |
 
 ## 🛠️ 程式構成
 
