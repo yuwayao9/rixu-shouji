@@ -60,6 +60,26 @@ internal sealed class MainForm : Form
     private string _summaryNext = "无待提醒事项";
     // 4.0 全局快捷键 Ctrl+Alt+R 快速记录（RegisterHotKey，冲突时静默降级为托盘菜单）
     [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+    // 5.2.8 专注到点：页面标题闪烁同步到窗口标题，后台时任务栏闪烁提醒
+    [DllImport("user32.dll")] private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
+    private void FlashTaskbar()
+    {
+        try
+        {
+            var info = new FLASHWINFO
+            {
+                cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(),
+                hwnd = Handle,
+                dwFlags = 0x00000003 | 0x0000000C, // FLASHW_ALL | FLASHW_TIMERNOFG
+                uCount = 0,
+                dwTimeout = 0,
+            };
+            FlashWindowEx(ref info);
+        }
+        catch { }
+    }
     [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
     private const int HotkeyId = 0x4001;
     protected override void OnHandleCreated(EventArgs e)
@@ -244,6 +264,14 @@ internal sealed class MainForm : Form
                             "Content-Type: text/plain; charset=utf-8");
                     }
                 }
+            };
+
+            core.DocumentTitleChanged += (_, _) =>
+            {
+                string t = core.DocumentTitle;
+                if (!string.IsNullOrWhiteSpace(t)) Text = t;
+                if (t.StartsWith("⏰", StringComparison.Ordinal) && Form.ActiveForm != this)
+                    FlashTaskbar();
             };
 
             core.WebMessageReceived += (_, e) =>
