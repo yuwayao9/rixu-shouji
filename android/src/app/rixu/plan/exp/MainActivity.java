@@ -19,7 +19,6 @@ import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.provider.AlarmClock;
 import java.util.ArrayList;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -183,8 +182,10 @@ public class MainActivity extends Activity {
             android.content.SharedPreferences sp = getSharedPreferences("rixu", MODE_PRIVATE);
             int vc = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
             if (sp.getInt("cacheClearedFor", 0) != vc) {
-                /* 5.0.1 不再 clearCache(true) 全盘清（升级后第一次打开最卡）；
-                   loadUrl 带 versionCode 参数天然绕旧缓存，见下方。 */
+                /* 5.2.5: 升级必须清 WebView 缓存。旧版 loadUrl 参数写死 v=10089，
+                   覆盖升级后可能继续吃旧 index.html（新功能点了像没反应）。
+                   只在 versionCode 变化时清一次。 */
+                try { webView.clearCache(true); } catch (Exception ignored) {}
                 sp.edit().putInt("cacheClearedFor", vc).apply();
             }
         } catch (Exception ignored) {}
@@ -382,7 +383,14 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
         applyBarAppearance(true);
-        webView.loadUrl("file:///android_asset/index.html?v=10089"); /* 原 WebView 界面，无 native=1 */
+        /* 5.2.5: 保证 JS 的 isAndroid 为真（WebView 不保证注入 window.android，
+           旧版靠 typeof android 判断，原生桥可能全被门控）；空对象无方法可调。
+           loadUrl 参数用真实 versionCode 绕缓存，并带 android=1 双保险。 */
+        try { webView.addJavascriptInterface(new Object(), "android"); } catch (Exception ignored) {}
+        int vcNow = 0;
+        try { vcNow = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+        catch (Exception ignored) {}
+        webView.loadUrl("file:///android_asset/index.html?v=" + vcNow + "&android=1");
         // 后台守护恢复延后到首帧之后（5.0.1）
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
             if (!isFinishing() && KeepAliveService.enabledPref(this)) KeepAliveService.start(this);
@@ -1049,72 +1057,18 @@ public class MainActivity extends Activity {
         applyBarAppearance(parts.length < 2 || !"dark".equals(parts[1].trim()));
     }
 
-    /** 同步到设备本地时钟闹钟：JSON {alarms:[{label,hour,minute,days:[1..7]}],dismiss:[label]}
-     *  ACTION_SET_ALARM + SKIP_UI；ColorOS 可能仍弹时钟界面确认，如实返回计数。
-     *  取消走 ACTION_DISMISS_ALARM 按标签匹配，系统时钟不支持时删不掉（返回 attempted）。 */
+    /** 5.2.1：系统时钟闹钟/计时器 Intent 全部停发。
+     *  ACTION_SET_ALARM / DISMISS_ALARM / SET_TIMER / DISMISS_TIMER 在 ColorOS 上
+     *  不理 SKIP_UI，会直接打开时钟界面——关闭专注、切页面同步时误开闹钟就是它。
+     *  安卓没有静默写系统时钟闹钟的公开接口；提醒统一走 AlarmScheduler
+     *  (AlarmManager.setAlarmClock 静默登记，只登记不弹界面)。
+     *  这两个桥保留为空操作，旧页面/旧调用也不会再拉起时钟。 */
     private String sysAlarmSync(String payload) {
-        int created = 0, dismissed = 0;
-        try {
-            JSONObject o = new JSONObject(payload);
-            org.json.JSONArray dis = o.optJSONArray("dismiss");
-            if (dis != null) for (int i = 0; i < dis.length(); i++) {
-                try {
-                    Intent di = new Intent(AlarmClock.ACTION_DISMISS_ALARM);
-                    di.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE,
-                            AlarmClock.ALARM_SEARCH_MODE_LABEL);
-                    di.putExtra(AlarmClock.EXTRA_MESSAGE, dis.optString(i));
-                    di.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(di); dismissed++;
-                } catch (Exception ignored) {}
-            }
-            org.json.JSONArray arr = o.optJSONArray("alarms");
-            if (arr != null) for (int i = 0; i < arr.length(); i++) {
-                JSONObject a = arr.optJSONObject(i);
-                if (a == null) continue;
-                try {
-                    Intent ai = new Intent(AlarmClock.ACTION_SET_ALARM);
-                    ai.putExtra(AlarmClock.EXTRA_HOUR, a.optInt("hour"));
-                    ai.putExtra(AlarmClock.EXTRA_MINUTES, a.optInt("minute"));
-                    ai.putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "日序手记"));
-                    ai.putExtra(AlarmClock.EXTRA_SKIP_UI, true);
-                    org.json.JSONArray days = a.optJSONArray("days");
-                    if (days != null && days.length() > 0) {
-                        ArrayList<Integer> dl = new ArrayList<>();
-                        for (int j = 0; j < days.length(); j++) dl.add(days.optInt(j));
-                        ai.putExtra(AlarmClock.EXTRA_DAYS, dl);
-                    }
-                    ai.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(ai); created++;
-                } catch (Exception ignored) {}
-            }
-        } catch (Exception ignored) {}
-        return "{\"created\":" + created + ",\"dismissAttempted\":" + dismissed + "}";
+        return "{\"created\":0,\"dismissAttempted\":0,\"skipped\":\"silent-only\"}";
     }
 
-    /** 专注同步系统计时器：JSON {seconds,label}；seconds<=0 取消同标签计时器 */
     private String sysTimer(String payload) {
-        try {
-            JSONObject o = new JSONObject(payload);
-            int sec = o.optInt("seconds", 0);
-            String label = o.optString("label", "日序手记专注");
-            if (sec > 0) {
-                Intent ti = new Intent(AlarmClock.ACTION_SET_TIMER);
-                ti.putExtra(AlarmClock.EXTRA_LENGTH, sec);
-                ti.putExtra(AlarmClock.EXTRA_MESSAGE, label);
-                ti.putExtra(AlarmClock.EXTRA_SKIP_UI, true);
-                ti.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(ti);
-                return "timer:" + sec;
-            }
-            Intent di = new Intent(AlarmClock.ACTION_DISMISS_TIMER);
-            di.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_LABEL);
-            di.putExtra(AlarmClock.EXTRA_MESSAGE, label);
-            di.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(di);
-            return "dismissed";
-        } catch (Exception e) {
-            return "fail";
-        }
+        return "skipped:silent-only";
     }
 
     /**

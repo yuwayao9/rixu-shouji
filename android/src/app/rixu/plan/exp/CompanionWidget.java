@@ -38,13 +38,19 @@ public class CompanionWidget extends AppWidgetProvider {
             String custom = o.optString("custom", "");
             File img = new File(ctx.getFilesDir(), "companion_custom.png");
             if (custom.startsWith("data:image")) {
+                boolean written = false;
                 int comma = custom.indexOf(',');
                 if (comma > 0) {
-                    byte[] bytes = Base64.decode(custom.substring(comma + 1), Base64.DEFAULT);
-                    if (bytes.length > 0 && bytes.length < 3_000_000) {
-                        try (FileOutputStream out = new FileOutputStream(img)) { out.write(bytes); }
-                    }
+                    try {
+                        byte[] bytes = Base64.decode(custom.substring(comma + 1), Base64.DEFAULT);
+                        if (bytes.length > 0 && bytes.length < 3_000_000) {
+                            try (FileOutputStream out = new FileOutputStream(img)) { out.write(bytes); }
+                            written = true;
+                        }
+                    } catch (Exception ignored) {}
                 }
+                // 5.2.5: 自选图写入失败绝不留旧图，否则旧自选图永远盖住新选姿态
+                if (!written && img.exists()) img.delete();
             } else if (img.exists()) {
                 img.delete();
             }
@@ -75,6 +81,16 @@ public class CompanionWidget extends AppWidgetProvider {
                 Bitmap b = decodeSampled(img.getAbsolutePath(), null, ctx, maxPx);
                 if (b != null) return b;
             }
+            String style = "pixel".equals(c.optString("style", "chibi")) ? "pixel" : "chibi";
+            String pose = c.optString("pose", "happy");
+            // 5.2.5: 按风格校验组合。旧版只验姿态名，chibi-idle / pixel-angry
+            // 这类不存在的资产会落到旧 younuo 图，看起来像切换没生效。
+            boolean okPose = "pixel".equals(style)
+                    ? pose.matches("idle|happy|sleep|surprised|work|read|drink|cheer")
+                    : pose.matches("confused|happy|sleep|angry|surprised|sad|work|read|drink|cheer|encourage");
+            if (!okPose) pose = "pixel".equals(style) ? "idle" : "happy";
+            Bitmap b = decodeSampled(null, "pendant/" + style + "-" + pose + ".webp", ctx, maxPx);
+            if (b != null) return b;
             String mood = c.optString("img", "calm");
             if (!mood.matches("calm|happy|clear|tired")) mood = "calm";
             return decodeSampled(null, "younuo/younuo-" + mood + ".png", ctx, maxPx);
@@ -107,7 +123,10 @@ public class CompanionWidget extends AppWidgetProvider {
 
     /** 点击动作 → 页面/动作（与 JS COMP519_ACT 对齐）。 */
     static Intent actionIntent(Context ctx) {
-        String action = cfg(ctx).optString("action", "today");
+        return actionIntent(ctx, cfg(ctx).optString("action", "today"));
+    }
+
+    static Intent actionIntent(Context ctx, String action) {
         switch (action) {
             case "list": return Notifier.pageIntent(ctx, "list", "", "");
             case "note": return Notifier.pageIntent(ctx, "notes", "", "text");

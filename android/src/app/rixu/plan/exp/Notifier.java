@@ -13,6 +13,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.app.AlarmManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
@@ -50,6 +52,40 @@ public final class Notifier {
     public static final int TODAY_ID = 4003;
     public static final int KEEPALIVE_ID = 4004;
     private static final String GROUP = "rixu";
+    // 5.2.3 流体云胶囊文字是静态 shortCriticalText，只发一次会卡住：
+    // 原生每秒按同一 endAt 重发通知，胶囊/正文/进度与软件内倒计时同源。
+    private static final Handler FOCUS_TICKER = new Handler(Looper.getMainLooper());
+    private static Runnable focusTickTask;
+    private static void stopFocusTicker() {
+        if (focusTickTask != null) { FOCUS_TICKER.removeCallbacks(focusTickTask); focusTickTask = null; }
+    }
+    private static void startFocusTicker(final Context ctx) {
+        stopFocusTicker();
+        final Context app = ctx.getApplicationContext();
+        focusTickTask = new Runnable() {
+            @Override public void run() {
+                SharedPreferences pr = prefs(app);
+                if (!"running".equals(pr.getString("focusState", ""))) { focusTickTask = null; return; }
+                long endAt = pr.getLong("focusEndAt", 0);
+                long now = System.currentTimeMillis();
+                if (endAt > 0 && endAt <= now) { focusTickTask = null; return; }
+                postFocus(app, "running", pr.getString("focusTitle", "自由专注"),
+                        endAt, pr.getLong("focusRemain", 0), pr.getLong("focusTotal", 0),
+                        pr.getLong("focusStartedAt", 0));
+                long delay;
+                if (endAt > 0) delay = ((endAt - now - 1) % 1000) + 1;
+                else delay = 1000 - (now % 1000);
+                FOCUS_TICKER.postDelayed(this, Math.max(50, delay));
+            }
+        };
+        long endAt = prefs(ctx).getLong("focusEndAt", 0);
+        long now = System.currentTimeMillis();
+        long delay = endAt > now ? ((endAt - now - 1) % 1000) + 1 : 1000 - (now % 1000);
+        FOCUS_TICKER.postDelayed(focusTickTask, Math.max(50, delay));
+    }
+    static long ceilRemain(long endAt, long now) {
+        return endAt > now ? (endAt - now + 999) / 1000 : 0;
+    }
 
     private Notifier() {}
 
@@ -500,18 +536,30 @@ public final class Notifier {
 
     public static void showFocus(Context ctx, String state, String title,
                                  long endAt, long remainSec, long totalSec) {
-        ensureChannels(ctx);
         boolean running = "running".equals(state);
-        if (running && endAt > 0) remainSec = Math.max(0, (endAt - System.currentTimeMillis()) / 1000);
+        long now = System.currentTimeMillis();
+        if (running && endAt > 0) remainSec = ceilRemain(endAt, now);
+        long startedAt = (running && endAt == 0) ? now - remainSec * 1000 : 0;
         prefs(ctx).edit()
                 .putString("focusState", state)
                 .putString("focusTitle", title)
                 .putLong("focusEndAt", endAt)
                 .putLong("focusRemain", remainSec)
                 .putLong("focusTotal", totalSec)
+                .putLong("focusStartedAt", startedAt)
                 .apply();
-
         scheduleFocusEnd(ctx, running ? endAt : 0, title);
+        postFocus(ctx, state, title, endAt, remainSec, totalSec, startedAt);
+        if (running) startFocusTicker(ctx); else stopFocusTicker();
+    }
+
+    private static void postFocus(Context ctx, String state, String title,
+                                  long endAt, long remainSec, long totalSec, long startedAt) {
+        ensureChannels(ctx);
+        boolean running = "running".equals(state);
+        long now = System.currentTimeMillis();
+        if (running && endAt > 0) remainSec = ceilRemain(endAt, now);
+        if (running && endAt == 0 && startedAt > 0) remainSec = Math.max(0, (now - startedAt) / 1000);
         String mmss = String.format("%02d:%02d", remainSec / 60, remainSec % 60);
         Notification.Builder b = new Notification.Builder(ctx, CH_FOCUS2)
                 .setSmallIcon(smallIcon(ctx))
@@ -526,8 +574,11 @@ public final class Notifier {
                 .setColor(0xFFE5484D)
                 .setSubText("日序手记专注")
                 .setVisibility(Notification.VISIBILITY_PUBLIC);
-        if (running && endAt > System.currentTimeMillis()) {
+        if (running && endAt > now) {
             b.setWhen(endAt).setUsesChronometer(true).setChronometerCountDown(true);
+        } else if (running && startedAt > 0) {
+            b.setWhen(startedAt).setUsesChronometer(true).setChronometerCountDown(false);
+            b.setContentText("已专注 " + mmss);
         }
         long done = totalSec > 0 ? Math.max(0, totalSec - remainSec) : 0;
         if (Build.VERSION.SDK_INT >= 36) {
@@ -541,8 +592,6 @@ public final class Notifier {
             try { style.setProgressTrackerIcon(Icon.createWithResource(ctx, smallIcon(ctx))); }
             catch (Exception ignored) {}
             b.setStyle(style);
-            // 专注计时上岛：请求 Live Update/流体云提升，胶囊显剩余时间；
-            // 暂停时胶囊显「暂停」，仍占岛方便继续/结束
             promote(b, running ? mmss : "暂停");
         } else if (totalSec > 0) {
             b.setProgress((int) totalSec, (int) done, false);
@@ -557,9 +606,10 @@ public final class Notifier {
     }
 
     public static void cancelFocus(Context ctx) {
+        stopFocusTicker();
         scheduleFocusEnd(ctx, 0, "");
         prefs(ctx).edit().remove("focusState").remove("focusTitle")
-                .remove("focusEndAt").remove("focusRemain").remove("focusTotal").apply();
+                .remove("focusEndAt").remove("focusRemain").remove("focusTotal").remove("focusStartedAt").apply();
         NotificationManager nm = nm(ctx);
         if (nm != null) nm.cancel(FOCUS_ID);
     }
@@ -576,13 +626,13 @@ public final class Notifier {
         if ("focus:extend".equals(cmd)) {
             if ("running".equals(state) && endAt > System.currentTimeMillis())
                 showFocus(ctx, "running", title, endAt + 300000L,
-                        Math.max(0, (endAt - System.currentTimeMillis()) / 1000) + 300, total + 300);
+                        ceilRemain(endAt, System.currentTimeMillis()) + 300, total + 300);
             else if ("paused".equals(state))
                 showFocus(ctx, "paused", title, 0, remain + 300, total + 300);
             return;
         }
         if ("focus:pause".equals(cmd) && "running".equals(state)) {
-            long left = endAt > 0 ? Math.max(0, (endAt - System.currentTimeMillis()) / 1000) : remain;
+            long left = endAt > 0 ? ceilRemain(endAt, System.currentTimeMillis()) : remain;
             showFocus(ctx, "paused", title, 0, left, total);
         } else if ("focus:resume".equals(cmd) && "paused".equals(state)) {
             showFocus(ctx, "running", title, System.currentTimeMillis() + remain * 1000, remain, total);
@@ -646,7 +696,7 @@ public final class Notifier {
             long endAt = p.getLong("focusEndAt", 0);
             if ("running".equals(state) && endAt > System.currentTimeMillis()) {
                 showFocus(ctx, "running", p.getString("focusTitle", "自由专注"),
-                        endAt, Math.max(0, (endAt - System.currentTimeMillis()) / 1000),
+                        endAt, ceilRemain(endAt, System.currentTimeMillis()),
                         p.getLong("focusTotal", 0));
             } else if ("paused".equals(state)) {
                 showFocus(ctx, "paused", p.getString("focusTitle", "自由专注"),

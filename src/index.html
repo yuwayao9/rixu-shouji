@@ -184,7 +184,8 @@ font-size:13.5px;line-height:1.75;color:#6f6450;white-space:pre-wrap;overflow-wr
 .tlow .tl-acts button{font-size:12px;font-weight:600;padding:7px 13px;border-radius:999px;color:#4a4234;
 background:linear-gradient(180deg,#fff,#f6efdf);border:1px solid var(--tl-line);box-shadow:0 1px 2px rgba(122,102,72,.12),inset 0 1px 0 #fff}
 .tlow .tl-acts .dark{background:linear-gradient(180deg,#38332a,#211d16);color:#fff;border-color:#211d16}
-.tlow .tl-create{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.tlow .tl-more{width:100%;padding:11px 0;background:var(--beige);border:none;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.tl-create{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
 .tlow .tl-create button{font-size:13.5px;font-weight:600;color:#4a4234;display:flex;align-items:center;justify-content:center;gap:6px;
 padding:12px 0;border-radius:999px;background:linear-gradient(180deg,#fff,#f6efdf);border:1px solid var(--tl-line);
 box-shadow:0 1px 2px rgba(122,102,72,.09),inset 0 1px 0 #fff;min-width:0}
@@ -458,14 +459,24 @@ align-items:center;gap:12px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.3)
 .note-card{contain-intrinsic-size:auto 140px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* 5.2.0 人形挂件：应用内可拖动，桌面/悬浮同配置 */
-#companion519{position:fixed;right:14px;bottom:calc(150px + var(--safe));z-index:60;width:76px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;filter:drop-shadow(0 8px 16px rgba(84,72,50,.28))}
-#companion519 img{width:100%;display:block;border-radius:18px;pointer-events:none}
+/* 5.2.4 亚克力挂件：边缘悬挂半探头，透明框+链子星坠，不遮按钮 */
+#companion519{position:fixed;z-index:60;width:76px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#companion519 .chain{height:16px;width:2px;margin:0 auto;background:repeating-linear-gradient(180deg,#b9a888 0 3px,transparent 3px 6px);position:relative}
+#companion519 .chain i{position:absolute;left:50%;top:-7px;transform:translateX(-50%);font-style:normal;font-size:13px;color:#c9a86a;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+#companion519 .acrylic{background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,rgba(214,205,240,.35));border:1.5px solid rgba(255,255,255,.85);border-radius:20px;padding:4px;box-shadow:0 10px 22px rgba(84,72,50,.28),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(3px)}
+#companion519 img{width:100%;display:block;border-radius:16px;pointer-events:none}
 #companion519 .cname{display:inline-block;margin-top:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;color:var(--ink)}
 body.dark #companion519 .cname{background:rgba(34,34,40,.92)}
+#companion519 .comp-menu{position:absolute;top:14px;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 12px 28px rgba(60,50,30,.25);min-width:92px}
+#companion519[data-edge="right"] .comp-menu{right:calc(100% + 8px)}
+#companion519[data-edge="left"] .comp-menu{left:calc(100% + 8px)}
+#companion519[data-edge="top"] .comp-menu{top:calc(100% + 8px);left:50%;transform:translateX(-50%)}
+#companion519 .comp-menu button{border:none;background:var(--beige);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;cursor:pointer}
+body.dark #companion519 .comp-menu{background:rgba(34,34,40,.96)}
 .comp519-opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
-.comp519-thumb{width:54px;height:54px;border-radius:14px;overflow:hidden;border:2px solid var(--line);padding:0;background:var(--card)}
-.comp519-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.comp519-thumb{width:54px;height:64px;border-radius:14px;overflow:hidden;border:2px solid var(--line);padding:2px;background:linear-gradient(145deg,rgba(255,255,255,.7),rgba(214,205,240,.35));position:relative}
+.comp519-thumb{cursor:pointer}.comp519-thumb img{width:100%;height:46px;object-fit:contain;display:block;pointer-events:none}.comp519-thumb span{pointer-events:none}
+.comp519-thumb span{font-size:10px;color:var(--mut)}
 .comp519-thumb.on{border-color:var(--ink)}
 </style>
 </head>
@@ -546,7 +557,7 @@ function festOf(s){if(HOLIDAYS[s]==='春节'){if(HOLIDAYS[shift(s,-1)]!=='春节
   return HOLIDAYS[s]&&HOLIDAYS[s]!=='调休上班'?HOLIDAYS[s]:''}
 /* ================= 数据层（schema7 兼容） ================= */
 const GROUPS=['tasks','lists','templates','settings','diary','moods','forms','activities','media','reviews','growth','inbox','sessions','v4items'];
-const PREFS_SYNC=['layout','wall','cover','sort','dark','image.wall','image.cover','color35','colorBank35','perfect37'];
+const PREFS_SYNC=['layout','wall','cover','sort','dark','image.wall','image.cover','color35','colorBank35','perfect37','companion519','companionName47'];
 const KEY='rixu.planner.v1';
 let db=null,disk=null,serial=0,customization={},dbFailed=false,seeded=false;
 /* 5.0 pref 内存缓存：localStorage 同步读写是突发卡顿源之一，同值不重写 */
@@ -644,7 +655,7 @@ function safeStrip(v){if(Array.isArray(v))return v.map(safeStrip);
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v)
     .filter(([k])=>!/(key|secret|token|password|credential|authorization|密钥|__proto__|constructor|prototype)/i.test(k))
     .map(([k,x])=>[k,safeStrip(x)]));return v}
-function exportPack(){const out=safeStrip({version:7,schema:7,appVersion:'5.2.0',build:50201,
+function exportPack(){const out=safeStrip({version:7,schema:7,appVersion:'5.2.5',build:50206,
   exportedAt:new Date().toISOString(),...JSON.parse(JSON.stringify(db))});
   out.settings=(out.settings||[]).filter(p=>!['color35','colorBank35','perfect37'].includes(p.name)||p.value||p.deletedAt);
   return out}
@@ -672,7 +683,7 @@ async function unsealPack(pack,p){if(pack.encrypted!==SUITE||pack.rounds!==ROUND
   const a=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(pack.iv)},await makeKey(p,unb64(pack.salt)),unb64(pack.payload));
   return JSON.parse(new TextDecoder().decode(a))}
 /* ================= 原生桥（旧协议） ================= */
-const isAndroid=typeof android!=='undefined'&&!!android;
+const isAndroid=(typeof android!=='undefined'&&!!android)||/[?&]android=1(?:&|$)/.test(location.search); /* 5.2.5: WebView 不保证注入 window.android，原生 loadUrl 带 android=1 兜底，否则原生桥全被门控、悬浮/小组件永远不同步 */
 /* 5.2.0 无原生壳，底栏用页面原版液态玻璃 */
 const nativeHost=()=>window.chrome&&window.chrome.webview;
 let _bridgeSlowAt=0;
@@ -720,8 +731,8 @@ function focusBridge(){try{if(!isAndroid)return;
   /* 4.7.5：只用自有通知上岛（可双向暂停/继续/结束/+5）。
      不再另建系统时钟计时器——那是第二个流体云，暂停它同步不回软件，
      软件暂停也停不了它，正是 yun 说的没同步。旧计时器清一次。 */
-  if(!F._sysTimerCleared){F._sysTimerCleared=true;
-    bridgePrompt('rixu.systimer',JSON.stringify({seconds:0,label:'日序手记专注'}))}
+  /* 5.2.2：绝不再发系统计时器 Intent——ColorOS 不理 SKIP_UI，
+     关闭/暂停专注时会把时钟界面打开。专注只走自有通知上岛。 */
   if(!F.running&&F.elapsed===0&&F.remain>=F.minutes*60&&!F.free){
     bridgePrompt('rixu.focus',JSON.stringify({state:'off'}));return}
   bridgePrompt('rixu.focus',JSON.stringify({state:F.running?'running':'paused',title,
@@ -763,7 +774,7 @@ const S={page:'today',selDate:today,calCursor:today.slice(0,7),calSel:today,
   listId:'',filter:'all',view:pref('layout','list')||'list',sort:pref('sort','time')||'time',
   multi:false,chosen:new Set(),search:'',habitFilter:'active',plugOpen:pref('plugFold70')==='1',
   quickRoute:pref('quickRoute478','task')||'task',plain:false,focusTask:'',sheetStack:[],undo:null,
-  noteQ:'',noteCat:'全部',fabOpen:false,todayNoteOpen:'',foldDone:false,foldNoTime:false,
+  noteQ:'',noteCat:'全部',fabOpen:false,todayNoteOpen:'',todayNotesAll:false,foldDone:false,foldNoTime:false,
   scrollPos:{},_scrollTop:null,_suppressClick:0,listCap:60,noteCap:40};
 if(!['list','timeline','board','quad','project'].includes(S.view))S.view='list';
 /* ===== 5.0 空闲任务队列：后台同步/桥/保存全部错峰，滚动中暂停 =====
@@ -777,7 +788,7 @@ function _idleSchedule(delay){if(_idleTimer)return;
     if(!_idleQ.size)return;
     if(_scrolling()&&!document.hidden){_idleSchedule(700);return}
     const run=()=>{if(_scrolling()&&!document.hidden){_idleSchedule(700);return}
-      const [k,fn]=_idleQ.entries().next().value;_idleQ.delete(k);
+      const _n=_idleQ.entries().next();if(_n.done)return;const [k,fn]=_n.value;_idleQ.delete(k);
       try{fn()}catch(e){}
       if(_idleQ.size)_idleSchedule(160)};
     if(window.requestIdleCallback)requestIdleCallback(run,{timeout:2500});
@@ -1013,7 +1024,7 @@ window.addEventListener('unhandledrejection',e=>crashRecord('promise',String(e.r
    只带版本/页面/计数/崩溃记录，不带任务便签内容、不带令牌。 */
 function crashLogText(){const a=crashLog();
   const nat=isAndroid?bridgePrompt('rixu.crashlog'):'';
-  const lines=['日序手记崩溃/诊断日志','版本 5.2.0 · build 50201 · schema 7',
+  const lines=['日序手记崩溃/诊断日志','版本 5.2.5 · build 50206 · schema 7',
     '时间 '+new Date().toLocaleString('zh-CN'),'当前页 '+(typeof S!=='undefined'?S.page:'?')];
   try{if(db)lines.push('计数 任务'+live('tasks').length+' 便签'+live('inbox').length+
     ' 习惯'+habitsAll().length)}catch(e){}
@@ -1066,8 +1077,7 @@ function openQuickRoute(){openSheet('记到哪里',()=>
     '<span class="route-d" style="display:block">'+d+'</span></span>'+
     '<span class="route-check">✓</span></button>').join(''))}
 function quickSend(){const inp=$('#qinput'),raw=inp.value.trim();if(!raw)return;
-  if(S.quickRoute==='note'){db.inbox.push({id:uid(),raw,source:'快速记录',at:Date.now(),base:today,updatedAt:new Date().toISOString(),deletedAt:null});
-    commit();toast('已存为便签');}
+  if(S.quickRoute==='note'){createNote('text',{raw,source:'快速记录'});toast('已存为便签');}
   else if(S.quickRoute==='countdown'){const t=parseQuick(raw);const c=cfg37();
     c.count42.items.push({id:uid(),title:t.title,date:t.date===today?shift(today,30):t.date,time:t.time||'',mode:'down',repeat:'none',icon:'⭐',color:'#bf3b34',remind:'7,1,0',note:'',linkTask:'',linkHabit:'',goalDays:''});
     saveCfg37(c);toast('已添加倒计时「'+t.title+'」')}
@@ -1130,7 +1140,7 @@ function render(){/*5.0.3 滚动中后台重渲染整页是闪退/掉帧主因�
   if(S._batchRender){S._batchDirty=true;return}
   const c=$('#content');const st=c.scrollTop;
   if(S._scrollTop==null)S._scrollTop=st;
-  buildPane(S.page);showPane();
+  buildPane(S.page);showPane();try{renderComp519()}catch(e){}
   /* 只有数据变化（commit）才标脏其他页；纯界面 render 不让缓存失效 */
   prerenderAdjacent()}
 function go(page){S._userAct=Date.now();
@@ -1221,9 +1231,7 @@ function todayTimeline(sel,dayTasks){
     '<span class="chev">›</span></button>'+
     (S.foldDone?done.map(t=>taskRow(t)).join(''):'')+'</div>';
   return h}
-function tlNoteTitle(n){const lines=String(n.raw||n.transcript||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  return n.title||lines[0]||(n.checklist&&n.checklist[0]&&n.checklist[0].text)||
-    (noteType(n)==='voice'?'录音便签':noteType(n)==='photo'?'拍照便签':'无标题')}
+function tlNoteTitle(n){return noteTitle(n)}
 function tlNoteSummary(n){const lines=String(n.raw||n.transcript||'').split('\n').map(x=>x.trim()).filter(Boolean);
   if(lines.length>1)return lines.slice(1).join(' ');
   if(n.checklist&&n.checklist.length)return n.checklist.map(x=>x.text).join(' · ');
@@ -1248,7 +1256,7 @@ function tlNoteDetail(n){let h='';
     '<button data-act="today-note-toggle" data-id="'+n.id+'">收起</button></div>';
   return h}
 function todayNotesCard(){
-  const all=live('inbox'),notes=sortedNotes(all).slice(0,4);
+  const all=sortedNotes(live('inbox')),notes=S.todayNotesAll?all:all.slice(0,4);
   const spines=['#c96a4e','#d9a441','#8aa87f','#8aa3b5'];
   let h='<div class="tlow"><div class="tl-head"><div><div class="tl-eyebrow">NOTES</div>'+
     '<div class="tl-h2">便签</div><div class="tl-sub">共 '+all.length+' 条 · 点一条原地展开，不跳页</div></div>'+
@@ -1260,7 +1268,8 @@ function todayNotesCard(){
     '<span class="tl-tx"><h3>'+(n.pinned?'置顶 · ':'')+E(tlNoteTitle(n))+'</h3><p>'+E(tlNoteSummary(n))+'</p></span>'+
     '<span class="tl-meta"><span class="tl-time">'+E(tlNoteWhen(n))+'</span><span class="tl-chev">⌄</span></span></button>'+
     (open?'<div class="tl-detail">'+tlNoteDetail(n)+'</div>':'')}).join('')
-    :'<div class="tl-empty">还没有便签，点下面记一笔</div>')+'</div>';
+    :'<div class="tl-empty">还没有便签，点下面记一笔</div>')+
+    (all.length>4?'<button class="tl-more" data-act="today-notes-all">'+(S.todayNotesAll?'收起，只看前 4 条':'查看全部 '+all.length+' 条（还有 '+(all.length-4)+' 条）')+'</button>':'')+'</div>';
   h+='<div class="tl-create">'+
     [['text','＋ 文字',''],['voice','● 录音',' rec'],['photo','▣ 拍照',''],['list','☑ 清单','']].map(([k,n,c])=>
     '<button class="'+c.trim()+'" data-act="note-new-type" data-id="'+k+'">'+n+'</button>').join('')+'</div></div>';
@@ -1697,7 +1706,7 @@ function knobTicks(){let h='';for(let i=0;i<18;i++){const a=i*Math.PI/9;
   '" stroke="#c9bda6" stroke-width="2" stroke-linecap="round"/>'}return h}
 function setFocusMinutes(m,fromDrag){/*拖动1分钟刻度+每分钟轻震解压，胶囊/自定义仍5分钟*/
   m=Math.max(5,Math.min(180,fromDrag?Math.round(m):Math.round(m/5)*5));
-  if(F.running){clearInterval(F.timer);F.timer=null;F.running=false}
+  if(F.running){clearInterval(F.timer);F.timer=null;F.running=false;noisePauseAll()}
   if(m!==F.minutes&&fromDrag)vibrate(m%5===0?18:8);
   F.minutes=m;F.remain=m*60;F.elapsed=0;F.free=false;F.endAt=0;setPref('pomoLen436',m);
   focusSaveRunning();paintFocus();focusBridge()}
@@ -1734,12 +1743,12 @@ function focusTick(){if(!F.running)return;
   if(!focusSyncClock())return;
   if(F.elapsed%15===0)focusSaveRunning();
   if(S.page==='focus'||S.page==='today')paintFocus()}
-function focusFinish(natural){clearInterval(F.timer);F.timer=null;F.running=false;F.endAt=0;
+function focusFinish(natural){clearInterval(F.timer);F.timer=null;F.running=false;F.endAt=0;noisePauseAll();
   const secs=F.elapsed;setPref('runningFocus','null');
   if(secs>=30&&!F.isBreak){db.sessions.push({id:'s'+Date.now().toString(36),task:F.boundTask||'',date:today,
     seconds:secs,updatedAt:new Date().toISOString(),deletedAt:null});commit()}
   focusBridge();if(natural){vibrate([120,60,120]);ding();notifyNative(F.isBreak?'休息结束，可以开始下一段了':'专注完成 '+Math.round(secs/60)+' 分钟','focus','已记录到统计 · 点开看专注页')}
-  toast('已记录 '+Math.floor(secs/60)+' 分 '+secs%60+' 秒专注');
+  try{comp519SyncNative()}catch(e){}toast('已记录 '+Math.floor(secs/60)+' 分 '+secs%60+' 秒专注');
   F.elapsed=0;F.remain=F.minutes*60;paintFocus();S._keepScroll=true;render()}
 function focusToggle(atMs){const now=atMs||Date.now();
   if(F.running){ /* 暂停：按暂停时刻算剩余（流体云暂停带时间戳） */
@@ -1747,18 +1756,18 @@ function focusToggle(atMs){const now=atMs||Date.now();
     else F.elapsed=Math.floor((now-F.startedAt)/1000);
     F.elapsed=F.free?F.elapsed:Math.max(0,F.minutes*60-F.remain);
     clearInterval(F.timer);F.timer=null;F.running=false;F.endAt=0;
-    focusSaveRunning();paintFocus();focusBridge();S._keepScroll=true;render();return}
+    noisePauseAll();
+    focusSaveRunning();paintFocus();focusBridge();try{comp519SyncNative()}catch(e){}S._keepScroll=true;render();return}
   F.running=true;F.startedAt=now-F.elapsed*1000;
   if(!F.free)F.endAt=now+F.remain*1000;
-  if(F.autoNoise&&F.noise==='custom'&&!plPlaying())plToggle();
-  else if(F.autoNoise&&F.noise!=='off'&&F.noise!=='custom'&&!F.noiseOn)noiseStart(F.noise);
+  noiseResumeForFocus();
   clearInterval(F.timer);F.timer=setInterval(focusTick,1000);
-  focusSaveRunning();paintFocus();focusBridge();S._keepScroll=true;render()}
+  focusSaveRunning();paintFocus();focusBridge();try{comp519SyncNative()}catch(e){}S._keepScroll=true;render()}
 function focusStop(atMs){if(F.running&&!F.free&&atMs)
     F.elapsed=Math.max(0,F.minutes*60-Math.max(0,Math.ceil((F.endAt-atMs)/1000)));
-  clearInterval(F.timer);F.timer=null;F.running=false;F.endAt=0;
+  clearInterval(F.timer);F.timer=null;F.running=false;F.endAt=0;noisePauseAll();
   F.elapsed=0;F.free=false;F.remain=F.minutes*60;
-  focusSaveRunning();paintFocus();focusBridge();render();toast('专注已结束')}
+  focusSaveRunning();paintFocus();focusBridge();try{comp519SyncNative()}catch(e){}render();toast('专注已结束')}
 function ding(){try{if(localStorage.getItem('rixu-sound')==='off')return;
   const ctx=audioCtx();const o=ctx.createOscillator(),g=ctx.createGain();
   o.frequency.value=880;g.gain.setValueAtTime(.12,ctx.currentTime);
@@ -1768,6 +1777,21 @@ function ding(){try{if(localStorage.getItem('rixu-sound')==='off')return;
 let AC=null,noiseNodes=null;
 function audioCtx(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
   if(AC.state==='suspended')AC.resume();return AC}
+function noisePlaying(){return !!(F.noiseOn&&noiseNodes)||plPlaying()}
+function noisePauseAll(){/* 专注暂停/结束/重置：白噪音与歌单一起停，并记住回来要接着放什么 */
+  const was=noisePlaying();
+  if(was)F._noiseResume=(plPlaying()||F.noise==='custom')?'custom':F.noise;
+  noiseStop();if(typeof customAudio!=='undefined'&&customAudio&&!customAudio.paused)customAudio.pause();
+  return was}
+async function noiseResumeForFocus(){/* 专注开始/继续：之前被专注暂停的、或开了自动播放且选了声音的，自己开 */
+  let kind=F._noiseResume||'';
+  if(!kind&&F.autoNoise)kind=F.noise!=='off'?F.noise:(pref('noiseLast521')||'');
+  if(!kind||kind==='off')return;
+  F._noiseResume='';
+  if(kind==='custom'){F.noise='custom';await plMigrate();
+    if(!plPlaying())plToggle();return}
+  F.noise=kind;
+  if(!(F.noiseOn&&noiseNodes&&AC&&AC.state==='running'))noiseStart(kind)}
 function noiseStart(kind){noiseStop();const ctx=audioCtx();
   const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
   let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;
@@ -1779,6 +1803,7 @@ function noiseStart(kind){noiseStop();const ctx=audioCtx();
   f.frequency.value=kind==='sea'?420:kind==='fire'?900:1400;
   const g=ctx.createGain();g.gain.value=(F.vol/100)*.5;
   src.connect(f).connect(g).connect(ctx.destination);src.start();
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   let lfo=null;if(kind==='sea'){lfo=ctx.createOscillator();const lg=ctx.createGain();
     lfo.frequency.value=.09;lg.gain.value=(F.vol/100)*.22;lfo.connect(lg).connect(g.gain);lfo.start()}
   noiseNodes={src,g,lfo};F.noiseOn=true}
@@ -1815,7 +1840,7 @@ async function plBlob(id){const d=await noiseIdb();
 async function plPlay(id){const it=PL.items.find(x=>x.id===id)||plCur();
   if(!it){toast('歌单是空的，先添加本地音频');return}
   try{const blob=await plBlob(it.id);if(!blob){toast('文件不见了，重新添加');return}
-    noiseStop();F.noise='custom';
+    noiseStop();F.noise='custom';setPref('noiseLast521','custom');const _c=cfg37();_c.pomo.noise='custom';saveCfg37(_c);
     if(customAudio)customAudio.pause();
     if(customUrl)URL.revokeObjectURL(customUrl);
     customUrl=URL.createObjectURL(blob);customAudio=new Audio(customUrl);
@@ -1975,57 +2000,91 @@ function pageFocus(){plMigrate();const mon=monday(today);
 /* ===== 5.2.0 人形挂件全套：桌面小组件/悬浮/应用内同配置，用户自选 =====
    形象按设定图自选：内置四表情（应用自有图）或自选图片，不搬帖子原图；
    名字默认空（companionName47，用户自取），大小/点击动作自选。 */
-const COMP519_IMG=[['calm','平静'],['happy','开心'],['clear','清爽'],['tired','疲惫']];
+const COMP_POSES={chibi:[['confused','疑惑'],['happy','开心'],['sleep','睡觉'],['angry','生气'],['surprised','惊讶'],['sad','难过'],['work','工作'],['read','阅读'],['drink','喝水'],['cheer','加油'],['encourage','鼓励']],
+  pixel:[['idle','待机'],['happy','开心'],['sleep','睡觉'],['surprised','惊讶'],['work','工作'],['read','阅读'],['drink','喝水'],['cheer','加油']]};
 const COMP519_ACT=[['today','今日'],['list','清单'],['note','记便签'],['record','录音'],['photo','拍照'],['focus','专注']];
+let _compExpanded=false;
 function comp519Cfg(){let c={};try{c=JSON.parse(pref('companion519','{}'))||{}}catch(e){}
-  return{img:COMP519_IMG.some(x=>x[0]===c.img)?c.img:'calm',
+  const style=c.style==='pixel'?'pixel':'chibi';
+  const poses=COMP_POSES[style].map(x=>x[0]);
+  return{style,pose:poses.includes(c.pose)?c.pose:(style==='pixel'?'idle':'happy'),
+    img:c.img||'calm',
     custom:typeof c.custom==='string'&&c.custom.startsWith('data:image')?c.custom:'',
-    size:Math.min(140,Math.max(52,+c.size||76)),
+    size:Math.min(120,Math.max(52,+c.size||72)),
     action:COMP519_ACT.some(x=>x[0]===c.action)?c.action:'today',
-    inApp:c.inApp!==false,floating:!!c.floating,
-    x:Number.isFinite(c.x)?c.x:null,y:Number.isFinite(c.y)?c.y:null}}
-function comp519Src(c){return c.custom||('younuo/younuo-'+c.img+'.png')}
-function comp519Save(c){setPref('companion519',JSON.stringify(c));renderComp519();
-  if(isAndroid){const payload=JSON.stringify({name:pref('companionName47',''),size:c.size,
-    action:c.action,img:c.img,custom:c.custom,floating:c.floating});
-    const sig=sigHash(payload);
-    if(pref('comp519Sig')!==sig){setPref('comp519Sig',sig);
-      const r=bridgePrompt('rixu.companion',payload);
-      try{const j=JSON.parse(r||'null');
-        if(c.floating&&j&&j.permission===false)toast('悬浮挂件需「显示在其他应用上层」权限，已打开设置页');
-        else if(c.floating&&j&&j.started===false)toast('悬浮挂件没起来，检查悬浮窗权限');
-      }catch(e){}}}}
-function comp519Do(){const a=comp519Cfg().action;vibrate(8);
+    inApp:c.inApp!==false,floating:!!c.floating,autoState:c.autoState!==false,
+    edge:['left','right','top'].includes(c.edge)?c.edge:'right',
+    pos:Number.isFinite(c.pos)?Math.min(1,Math.max(0,c.pos)):0.42}}
+function comp519Pose(c){if(c.custom)return c.pose;
+  if(c.autoState){try{if(typeof F!=='undefined'&&F.running)return 'work'}catch(e){}
+    const h=new Date().getHours();if(h>=23||h<6)return 'sleep'}
+  return c.pose}
+function comp519Src(c){return c.custom||('pendant/'+c.style+'-'+comp519Pose(c)+'.webp')}
+function comp519SyncNative(c){c=c||comp519Cfg();renderComp519();
+  if(!isAndroid)return;
+  /* 5.2.5: 不再签名去重。旧版 sig 存本地、原生配置被悬浮拖动/清数据改过后，
+     相同 payload 永远不再下发，悬浮/小组件卡在旧形象。用户动作才触发，成本可忽略。 */
+  const payload=JSON.stringify({name:pref('companionName47',''),size:c.size,
+    action:c.action,style:c.style,pose:comp519Pose(c),selectedPose:c.pose,
+    autoState:c.autoState,edge:c.edge,pos:c.pos,
+    custom:c.custom,floating:c.floating});
+  const r=bridgePrompt('rixu.companion',payload);
+  try{const j=JSON.parse(r||'null');
+    if(c.floating&&j&&j.permission===false)toast('悬浮挂件需「显示在其他应用上层」权限，已打开设置页');
+    else if(c.floating&&j&&j.started===false)toast('悬浮挂件没起来，检查悬浮窗权限');
+  }catch(e){}}
+function comp519Save(c){setPref('companion519',JSON.stringify(c));comp519SyncNative(c)}
+function comp519Do(a){a=a||comp519Cfg().action;vibrate(8);_compExpanded=false;
   if(a==='note')openNoteEdit(null,'text');
   else if(a==='record')openVoiceNote();
   else if(a==='photo')openPhotoNote();
-  else go(a)}
+  else if(a==='settings'){go('settings');toast('挂件设置在「陪伴者」组')}
+  else go(a);renderComp519()}
+function comp519Place(el,c){const w=c.size,h=c.size*1.28+22;
+  const topMin=84,botMax=Math.max(topMin,innerHeight-170);
+  el.dataset.edge=c.edge;
+  if(c.edge==='top'){el.style.left=Math.round(12+c.pos*Math.max(0,innerWidth-w-24))+'px';
+    el.style.top=Math.round(-h*0.16)+'px'}
+  else{el.style.top=Math.round(topMin+c.pos*(botMax-topMin))+'px';
+    el.style.left=(c.edge==='right'?Math.round(innerWidth-w*0.74):Math.round(-w*0.26))+'px'}
+  el.style.right='auto';el.style.bottom='auto'}
+let _compRenderSig='';
 function renderComp519(){const el=$('#companion519');if(!el)return;const c=comp519Cfg();
-  el.hidden=!c.inApp;if(!c.inApp)return;
-  el.style.width=c.size+'px';
-  if(c.x!=null&&c.y!=null){el.style.left=c.x+'px';el.style.top=c.y+'px';
-    el.style.right='auto';el.style.bottom='auto'}
-  else{el.style.left='';el.style.top='';el.style.right='14px';
-    el.style.bottom='calc(150px + var(--safe))'}
+  el.hidden=!c.inApp;if(!c.inApp){_compRenderSig='';return}
+  el.style.width=c.size+'px';comp519Place(el,c);
   const name=pref('companionName47','');
-  el.innerHTML='<img alt="" src="'+E(comp519Src(c))+'" onerror="this.style.display=\'none\'">'+
-    (name?'<span class="cname">'+E(name)+'</span>':'')}
+  const sig=[comp519Src(c),name,c.size,c.edge,c.pos,_compExpanded].join('|');
+  if(sig===_compRenderSig&&el.innerHTML)return;_compRenderSig=sig;
+  el.innerHTML='<div class="chain"><i>★</i></div><div class="acrylic"><img alt="" src="'+E(comp519Src(c))+'" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=\'pendant/chibi-happy.webp\'}else this.style.display=\'none\'"></div>'+
+    (name?'<span class="cname">'+E(name)+'</span>':'')+
+    (_compExpanded?'<div class="comp-menu">'+[['today','今日'],['note','记便签'],['record','录音'],['photo','拍照'],['focus','专注'],['settings','挂件设置']]
+      .map(([k,n])=>'<button data-comp-act="'+k+'">'+n+'</button>').join('')+'</div>':'')}
+function comp519Snap(el){const r=el.getBoundingClientRect(),c=comp519Cfg();
+  const dl=r.left+r.width/2,dr=innerWidth-dl,dt=r.top+r.height/2;
+  c.edge=dt<110&&dt<=dl&&dt<=dr?'top':(dl<dr?'left':'right');
+  if(c.edge==='top')c.pos=Math.min(1,Math.max(0,(r.left-12)/Math.max(1,innerWidth-r.width-24)));
+  else{const topMin=84,botMax=Math.max(topMin,innerHeight-170);
+    c.pos=Math.min(1,Math.max(0,(r.top-topMin)/Math.max(1,botMax-topMin)))}
+  comp519Save(c);vibrate(6)}
 function comp519Bind(){const el=$('#companion519');if(!el||el._bound)return;el._bound=true;
   let sx=0,sy=0,ox=0,oy=0,moved=false,lp=null;
-  el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('[data-comp-act]'))return;
+    const r=el.getBoundingClientRect();
     sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;moved=false;
     try{el.setPointerCapture(e.pointerId)}catch(err){}
-    lp=setTimeout(()=>{if(!moved){go('settings');toast('人形挂件设置在「陪伴者」组')}},650)});
+    lp=setTimeout(()=>{if(!moved){_compExpanded=false;go('settings');toast('挂件设置在「陪伴者」组')}},650)});
   el.addEventListener('pointermove',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;
-    if(Math.abs(dx)+Math.abs(dy)>8){moved=true;clearTimeout(lp);
-      el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth,ox+dx))+'px';
-      el.style.top=Math.max(0,Math.min(innerHeight-el.offsetHeight,oy+dy))+'px';
+    if(Math.abs(dx)+Math.abs(dy)>8){moved=true;clearTimeout(lp);_compExpanded=false;
+      el.style.left=Math.max(-el.offsetWidth*0.4,Math.min(innerWidth-el.offsetWidth*0.6,ox+dx))+'px';
+      el.style.top=Math.max(-20,Math.min(innerHeight-170,oy+dy))+'px';
       el.style.right='auto';el.style.bottom='auto'}});
-  el.addEventListener('pointerup',()=>{clearTimeout(lp);
-    if(moved){const c=comp519Cfg(),r=el.getBoundingClientRect();
-      c.x=Math.round(r.left);c.y=Math.round(r.top);comp519Save(c)}
-    else comp519Do()});
-  el.addEventListener('pointercancel',()=>clearTimeout(lp))}
+  el.addEventListener('pointerup',e=>{clearTimeout(lp);
+    const btn=e.target.closest&&e.target.closest('[data-comp-act]');
+    if(btn){comp519Do(btn.dataset.compAct);return}
+    if(moved)comp519Snap(el);
+    else{_compExpanded=!_compExpanded;vibrate(6);renderComp519()}});
+  el.addEventListener('pointercancel',()=>clearTimeout(lp));
+  addEventListener('resize',()=>renderComp519())}
 function comp519Pick(){const fp=$('#filepick');fp.accept='image/*';fp.multiple=false;
   fp.onchange=()=>{const f=fp.files&&fp.files[0];if(!f)return;
     const url=URL.createObjectURL(f),im=new Image();
@@ -2035,7 +2094,7 @@ function comp519Pick(){const fp=$('#filepick');fp.accept='image/*';fp.multiple=f
       cv.getContext('2d').drawImage(im,0,0,w,h);
       let data=cv.toDataURL('image/png');
       if(data.length>900000)data=cv.toDataURL('image/jpeg',.85);
-      const c=comp519Cfg();c.custom=data;comp519Save(c);commit();
+      const c=comp519Cfg();c.custom=data;c.autoState=false;comp519Save(c);commit();
       S._keepScroll=true;render();toast('挂件形象已换成自选图，三处同步');
     }catch(e){toast('图片处理失败：'+e.message)}URL.revokeObjectURL(url)};
     im.onerror=()=>{URL.revokeObjectURL(url);toast('图片打不开，换一张试试')};
@@ -2052,7 +2111,7 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
   const companion=pref('companionName47','');
   const binCount=GROUPS.reduce((n,g)=>n+(db[g]||[]).filter(x=>x.deletedAt&&Date.now()-Date.parse(x.deletedAt)<30*86400000).length,0);
   let h='<div class="row" style="margin-bottom:4px"><h1 class="title">设置</h1><div class="spacer"></div>'+
-    '<span class="pill" style="background:var(--beige);border:none">日序手记 5.2.0 · 50201</span></div>'+
+    '<span class="pill" style="background:var(--beige);border:none">日序手记 5.2.5 · 50206</span></div>'+
     '<button class="card row" data-act="search-open" style="width:100%;padding:11px 16px;margin-top:8px;text-align:left">'+
     '<span class="mut" style="font-size:13px">搜索功能与记录…</span><div class="spacer"></div><span class="chev">›</span></button>';
   h+=setGroup('外观',
@@ -2080,16 +2139,22 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
     '<div class="set-row"><div style="flex:1;min-width:0"><div class="set-t">陪伴者名字</div><div class="set-d">由你自己取，软件不预置；空着就不显示名字</div></div>'+
     '<input id="companion-name" value="'+E(companion)+'" placeholder="给陪伴者取个名字" maxlength="24" '+
     'style="width:150px;text-align:right;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:4px 2px;background:transparent"></div>'+
-    '<div style="padding:8px 2px;border-bottom:1px solid var(--line)"><div class="set-t">形象（按设定图自选）</div>'+
-    '<div class="set-d">内置四表情，或自选图片（透明底人形图效果最好）；桌面/悬浮/应用内三处同步</div>'+
-    '<div class="comp519-opts">'+COMP519_IMG.map(([k,n])=>'<button class="comp519-thumb '+(!comp.custom&&comp.img===k?'on':'')+
-      '" data-act="comp-img" data-id="'+k+'" title="'+n+'"><img alt="'+n+'" src="younuo/younuo-'+k+'.png"></button>').join('')+
-    (comp.custom?'<span class="comp519-thumb on"><img alt="自选" src="'+E(comp.custom)+'"></span>':'')+
+    '<div style="padding:8px 2px;border-bottom:1px solid var(--line)"><div class="set-t">亚克力挂件形象</div>'+
+    '<div class="set-d">人形贴纸 11 姿 / 像素 8 姿，或自选图片；边缘悬挂半探头不遮按钮，桌面/悬浮/应用内三处同步</div>'+
+    '<div class="tabs" style="margin-top:7px">'+[['chibi','人形亚克力'],['pixel','像素风格']].map(([k,n])=>'<button class="tab '+(comp.style===k&&!comp.custom?'on':'')+'" data-act="comp-style" data-id="'+k+'">'+n+'</button>').join('')+'</div>'+
+    '<div class="comp519-opts">'+COMP_POSES[comp.style].map(([k,n])=>'<button type="button" class="comp519-thumb '+(!comp.custom&&comp.pose===k?'on':'')+
+      '" data-act="comp-pose" data-id="'+k+'" title="'+n+'" aria-pressed="'+(!comp.custom&&comp.pose===k)+'"><img alt="'+n+'" src="pendant/'+comp.style+'-'+k+'.webp"><span>'+n+'</span></button>').join('')+
+    (comp.custom?'<span class="comp519-thumb on"><img alt="自选" src="'+E(comp.custom)+'"><span>自选</span></span>':'')+
     '<button class="btn-beige" data-act="comp-custom" style="align-self:center">自选图片</button>'+
     (comp.custom?'<button class="btn-beige" data-act="comp-custom-clear" style="align-self:center">恢复内置</button>':'')+'</div></div>'+
+    '<div class="set-row"><div style="flex:1;min-width:0"><div class="set-t">状态表情</div><div class="set-d">专注时工作姿，深夜睡觉姿；手动点选姿态会固定所选并关掉它'+(comp.autoState&&comp519Pose(comp)!==comp.pose?'（现在状态生效中，显示'+comp519Pose(comp)+'姿）':'')+'</div></div>'+
+    '<button class="switch '+(comp.autoState?'on':'')+'" data-act="comp-autostate"><i></i></button></div>'+
+    '<div style="padding:8px 2px;border-bottom:1px solid var(--line)"><div class="set-t">悬挂位置</div>'+
+    '<div class="tabs" style="margin-top:7px">'+[['left','左边缘'],['right','右边缘'],['top','上边缘']].map(([k,n])=>'<button class="tab '+(comp.edge===k?'on':'')+'" data-act="comp-edge" data-id="'+k+'">'+n+'</button>').join('')+'</div>'+
+    '<div class="set-d" style="margin-top:5px">也可直接拖挂件，松手自动吸附边缘并避开底栏与顶部按钮</div></div>'+
     '<div style="padding:8px 2px;border-bottom:1px solid var(--line)"><div class="row"><span class="set-t">大小</span>'+
     '<span class="mut" style="font-size:11px">应用内与悬浮同步，桌面小组件拉伸自适应</span></div>'+
-    '<div class="row" style="margin-top:7px"><input type="range" id="comp-size" min="52" max="140" value="'+comp.size+'" style="flex:1;min-width:70px">'+
+    '<div class="row" style="margin-top:7px"><input type="range" id="comp-size" min="52" max="120" value="'+comp.size+'" style="flex:1;min-width:70px">'+
     '<span class="mut" style="font-size:12px;width:48px;text-align:right" id="comp-size-n">'+comp.size+'px</span></div></div>'+
     '<div style="padding:8px 2px;border-bottom:1px solid var(--line)"><div class="set-t">点击动作</div>'+
     '<div class="tabs" style="margin-top:7px;flex-wrap:wrap">'+COMP519_ACT.map(([k,n])=>'<button class="tab '+(comp.action===k?'on':'')+
@@ -2125,7 +2190,7 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
     '<div class="set-d">任务/习惯提醒同步进设备时钟闹钟，专注同步计时器'+
     (pref('sysClockState')?' · '+E(pref('sysClockState')):'')+'</div></div>'+
     '<button class="switch '+(pref('sysClockSync471')!=='0'?'on':'')+'" data-act="sysclock"><i></i></button></div>'+
-    (pref('sysClockSync471')!=='0'?setRow('sysclock-now','立即同步一次','把未来提醒写入系统时钟'):'')+
+    (pref('sysClockSync471')!=='0'?setRow('sysclock-now','立即同步一次','静默登记未来提醒，不打开时钟'):'')+
     setRow('alarm-mirror','闹钟镜像对账','回读下个闹钟；安卓无闹钟列表接口，读不到如实标注') );
   const ast=isAndroid?alarmState():null;
   const stTxt=(v,ok,no)=>!isAndroid?'网页版无此项（安卓宿主能力）':
@@ -2182,18 +2247,18 @@ function pageSettings(){const fs=Math.round((+pref('fontScale43','100')||100));
     '<button class="btn-beige" data-act="ext-token-gen" style="padding:7px 11px">'+(extTok?'重置':'生成')+'</button></div>'+
     setRow('ext-doc','接口说明','深链格式 / 分享接收 / 本地 API·MCP 式 JSON / 安全边界'))+'</div>';
   h+=setGroup('数据与隐私',
-    setRow('open-data','导出 / 合并导入','加密导出默认 · 离线文件 · 剥密钥')+
+    setRow('open-data','备份中心','每天自动 · 历史可搜索 · 导出导入')+
     setRow('dailyyou-export','导出给 Daily You','旧日记数据保留，JSON 导出（入口撤下，数据不删）')+
     setRow('dailyyou-import','导入 Daily You JSON','兼容其 JSON/CSV 备份')+
     setRow('open-bin','回收站','已删除 '+binCount+' 条 · 保留 30 天')+
-    setRow('open-backup-remind','备份提醒','本地插件 · 默认 14 天提醒导出')+
+    setRow('open-backup-remind','自动备份','每天一份 · 保留 280 份 · 独立快照')+
     setRow('open-plugins','插件管理','内置四件（形象工坊/课表/备份/一句话）+ 声明式 JSON'));
   h+=setGroup('导出与帮助',
     setRow('export-ics','导出日历 ICS','任务与倒计时')+
     setRow('export-md','导出日记 Markdown','')+
     setRow('help','使用指引','手势与一句话解析说明')+
     (tasks().some(t=>t.sample)?setRow('clear-samples','清除示例任务','只删带示例标记的任务'):''));
-  h+='<div class="mut" style="text-align:center;font-size:11.5px;margin:22px 0 6px">— 日序手记 5.2.0 · 数据在本机 · schema 7 —</div>';
+  h+='<div class="mut" style="text-align:center;font-size:11.5px;margin:22px 0 6px">— 日序手记 5.2.5 · 数据在本机 · schema 7 —</div>';
   return h}
 function applyAppearance(){const fs=Math.min(116,Math.max(92,+pref('fontScale43','100')||100));
   document.documentElement.style.setProperty('--fs',fs/100);
@@ -2206,8 +2271,18 @@ function applyAppearance(){const fs=Math.min(116,Math.max(92,+pref('fontScale43'
 /* ================= 子页：日记/便签 ================= */
 let journalDate=today;
 const NOTE_CATS=['生活','工作','学习','想法','清单'];
-function noteTitle(n){return n.title||String(n.raw||n.transcript||'').split('\n')[0].slice(0,40)||
-  ((n.checklist&&n.checklist[0]&&n.checklist[0].text)||'无标题')}
+function noteTitle(n){const lines=String(n.raw||n.transcript||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const firstCheck=safeArr(n.checklist).map(x=>String(x&&x.text||'').trim()).find(Boolean);
+  return String(n.title||'').trim()||(lines[0]||'').slice(0,40)||firstCheck||
+    (noteType(n)==='voice'?'录音便签':noteType(n)==='photo'?'拍照便签':'无标题')}
+function noteIsEmpty(n){return !String(n.title||'').trim()&&!String(n.raw||'').trim()&&
+  !String(n.transcript||'').trim()&&!String(n.ocr||'').trim()&&
+  !safeArr(n.checklist).some(x=>String(x&&x.text||'').trim())&&
+  !safeArr(n.photos).length&&!n.audio&&!n.audioDur}
+function purgeEmptyNotes(){let changed=false;
+  for(const n of db.inbox||[]){if(!n.deletedAt&&noteIsEmpty(n)){
+    n.deletedAt=new Date().toISOString();stamp(n);changed=true}}
+  if(changed)commit();return changed}
 function openJournal(date){journalDate=date||today;
   openSheet('日记',()=>{const j=diaryEntry(journalDate);
     const mood=live('moods').filter(x=>x.date===journalDate).slice(-1)[0];
@@ -2256,9 +2331,9 @@ function noteSummary(n){
     return n.checklist.map(x=>(x.done?'☑ ':'☐ ')+x.text).join(' · ');
   if(n.ocr)return n.ocr;
   return noteTypeLabel(n)+'便签'}
-function sortedNotes(notes){return safeArr(notes).slice().sort((a,b)=>
+function sortedNotes(notes){return safeArr(notes).filter(n=>!noteIsEmpty(n)).slice().sort((a,b)=>
   ((b.pinned?1:0)-(a.pinned?1:0))||
-  ((a.order35??1e9)-(b.order35??1e9))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))||((b.at||0)-(a.at||0)))}
+  String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))||((b.at||0)-(a.at||0)))}
 function fmtDur(sec){sec=Math.max(0,Math.round(sec||0));
   return pad(Math.floor(sec/60))+':'+pad(sec%60)}
 function waveBars(seed,n){let h='',x=seed||7;
@@ -2295,7 +2370,7 @@ function noteCard(n){
   return h}
 function pageNotes(){
   const q=(S.noteQ||'').trim().toLowerCase(),cat=S.noteCat||'全部';
-  const all=live('inbox');
+  const all=sortedNotes(live('inbox'));
   const cats=['全部','置顶','录音','拍照','清单','生活','工作','学习','想法'];
   let notes=all.slice();
   if(cat==='置顶')notes=notes.filter(n=>n.pinned);
@@ -2315,6 +2390,7 @@ function pageNotes(){
     '<button class="pill" data-act="notes-export">导出</button></div>';
   h+='<div class="field" style="margin:0 0 8px"><input id="note-q" placeholder="搜便签 / 录音转文字 / 清单…" value="'+
     E(S.noteQ||'')+'" autocomplete="off"></div>';
+  if(q||cat!=='全部')h+='<div class="row" style="margin:0 0 8px;padding:8px 12px;background:var(--beige);border-radius:12px"><span class="mut" style="font-size:12px">筛选中：'+E([q?'「'+S.noteQ.trim()+'」':'',cat!=='全部'?cat:''].filter(Boolean).join(' · '))+'，显示 '+notes.length+' / 共 '+all.length+' 条</span><div class="spacer"></div><button class="pill" data-act="note-filter-clear">清除筛选看全部</button></div>';
   h+='<div class="chips-row">'+cats.map(c=>'<button class="chip '+(cat===c?'on':'')+
     '" data-act="note-cat" data-id="'+E(c)+'">'+E(c)+'</button>').join('')+'</div>';
   h+='<div class="row" style="margin:2px 0 10px;gap:8px">'+
@@ -2337,13 +2413,15 @@ function pageNotes(){
 function openNotes(){go('notes')}
 /* 新建/编辑：自动保存（输入即存，关闭不丢） */
 let noteDraft=null,noteSaveTimer=null;
-function newNote(type){
+function createNote(type,fields){fields=fields||{};
   const _orders=live('inbox').map(x=>x.order35).filter(x=>Number.isFinite(x));
-  const n={id:uid(),title:'',raw:'',cat:'',pinned:false,type:type||'text',color:'',
+  const n=Object.assign({id:uid(),title:'',raw:'',cat:'',pinned:false,type:type||'text',color:'',
     checklist:type==='list'?[{text:'',done:false}]:[],tags:[],source:'便签',
     order35:_orders.length?Math.min(..._orders)-1:0,
-    at:Date.now(),base:today,updatedAt:new Date().toISOString(),deletedAt:null};
+    at:Date.now(),base:today,updatedAt:new Date().toISOString(),deletedAt:null},fields);
+  if(!n.at)n.at=Date.now();if(!n.updatedAt)n.updatedAt=new Date().toISOString();
   db.inbox.push(n);commit();return n}
+function newNote(type){return createNote(type||'text')}
 function openNoteEdit(id,type){
   let n=id?live('inbox').find(x=>x.id===id):null;
   if(!n){if(type==='voice'){openVoiceNote();return}
@@ -2640,18 +2718,196 @@ function dailyYouImportText(txt,name){let rows=[];
   commit();return{added,updated}}
 /* ================= 子页：AI / 数据 / 回收站 / 权限 / 插件 / 搜索 ================= */
 /* 5.0 内置 AI 已撤（yun 定不如外部调用）：不读 ai37、不联网调模型，整理由外部 AI 经对外调用写入。 */
-function openData(){openSheet('导出 / 合并导入',()=>
-  '<p class="mut" style="font-size:12.5px;line-height:1.7">离线文件，无后端。导出 schema 7 且剥离密钥；加密导出为默认推荐。'+
-  '合并导入按条目 updatedAt 取新，导入前先预览统计。</p>'+
-  '<div class="field"><label>备份口令（加密导出/导入用，至少 8 位，忘记无法找回）</label>'+
-  '<input id="data-pass" type="password" autocomplete="new-password" placeholder="至少 8 位"></div>'+
-  '<button class="btn-black" data-act="export-enc" style="width:100%;padding:12px 0">加密导出（推荐）</button>'+
-  '<div style="height:9px"></div><button class="btn-beige" data-act="export-plain" style="width:100%;padding:12px 0">明文 JSON 导出（不推荐：含日记原文）</button>'+
-  '<div style="height:9px"></div><button class="btn-beige" data-act="import-pick" style="width:100%;padding:12px 0">选择备份文件合并导入</button>'+
-  '<p class="mut" style="font-size:11.5px;margin-top:10px" id="data-status"></p>'+
-  '<button class="menurow" data-act="export-txt">导出清单 TXT</button>'+
-  '<button class="menurow" data-act="export-md">导出日记 Markdown</button>'+
-  '<button class="menurow" data-act="export-ics">导出日历 ICS</button>')}
+function openData(){openBackupCenter()}
+/* ===== 5.2.2 备份中心：独立 IndexedDB 快照库（rixu-backups），与主库分离，
+   应用内删除/回收站清理不影响已存备份；卸载/清数据会删应用内备份，如实标注，
+   长期保存靠导出/分享文件。应用内明文快照，导出时可加密。 ===== */
+/* BK-MODULE-START */
+const BK_CATS={auto:'自动',manual:'手动',preimport:'导入前',preupgrade:'升级前',predelete:'删除前'};
+let bkDb=null,bkList=[],bkQ='',bkCat='all',bkPendingImport=null,bkBusy=false;
+function bkOpen(){if(bkDb)return Promise.resolve(bkDb);
+  return new Promise((res,rej)=>{const r=indexedDB.open('rixu-backups',1);
+    r.onupgradeneeded=()=>{const d=r.result;
+      if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta');
+      if(!d.objectStoreNames.contains('data'))d.createObjectStore('data')};
+    r.onsuccess=()=>{bkDb=r.result;bkDb.onversionchange=()=>{bkDb.close();bkDb=null};res(bkDb)};
+    r.onerror=r.onblocked=()=>rej(r.error||Error('备份库打开失败'))})}
+function bkReq(q){return new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function bkAllMeta(){const d=await bkOpen();
+  const rows=await bkReq(d.transaction('meta').objectStore('meta').getAll());
+  return safeArr(rows).sort((a,b)=>b.at-a.at)}
+async function bkGetPack(id){const d=await bkOpen();
+  return bkReq(d.transaction('data').objectStore('data').get(id))}
+async function bkPut(meta,pack){const d=await bkOpen();
+  await new Promise((res,rej)=>{const tx=d.transaction(['meta','data'],'readwrite');
+    tx.objectStore('meta').put(meta,meta.id);tx.objectStore('data').put(pack,meta.id);
+    tx.oncomplete=res;tx.onabort=tx.onerror=()=>rej(tx.error||Error('备份写入失败'))})}
+async function bkDelete(id){const d=await bkOpen();
+  await new Promise((res,rej)=>{const tx=d.transaction(['meta','data'],'readwrite');
+    tx.objectStore('meta').delete(id);tx.objectStore('data').delete(id);
+    tx.oncomplete=res;tx.onabort=tx.onerror=()=>rej(tx.error||Error('备份删除失败'))})}
+async function bkUpdateMeta(meta){const d=await bkOpen();
+  await bkReq(d.transaction('meta','readwrite').objectStore('meta').put(meta,meta.id))}
+function bkCounts(pack){const liveN=g=>safeArr(pack&&pack[g]).filter(x=>x&&!x.deletedAt).length;
+  return{tasks:liveN('tasks'),notes:liveN('inbox'),
+    habits:safeArr(pack&&pack.growth).filter(x=>x&&!x.deletedAt&&x.kind==='habit').length}}
+function bkSearchText(pack){const parts=[];
+  for(const g of GROUPS)for(const x of safeArr(pack&&pack[g])){
+    if(!x||x.deletedAt)continue;
+    for(const k of['title','text','name','raw','body','notes','transcript'])
+      if(typeof x[k]==='string'&&x[k])parts.push(x[k].slice(0,200));
+    if(parts.join(' ').length>12000)break}
+  return parts.join(' ').slice(0,12000).toLowerCase()}
+function bkFmtSize(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';
+  return (n/1048576).toFixed(2)+' MB'}
+function bkFilter(list,q,cat){q=String(q||'').trim().toLowerCase();
+  return safeArr(list).filter(m=>(!cat||cat==='all'||m.cat===cat)&&(!q||
+    (m.note||'').toLowerCase().includes(q)||
+    new Date(m.at).toLocaleString('zh-CN').includes(q)||
+    iso(new Date(m.at)).includes(q)||(BK_CATS[m.cat]||'').includes(q)||
+    (m.search||'').includes(q)))}
+function bkRotateIds(list,keep){const autos=safeArr(list).filter(m=>m.cat==='auto')
+  .slice().sort((a,b)=>b.at-a.at);return autos.slice(Math.max(0,keep)).map(m=>m.id)}
+function bkDiff(incoming){let added=0,updated=0,kept=0;
+  for(const g of GROUPS){const map=new Map(safeArr(db[g]).map(x=>[x.id,x]));
+    for(const x of safeArr(incoming&&incoming[g])){if(!x||!x.id)continue;
+      const old=map.get(x.id);if(!old){added++;continue}
+      if(JSON.stringify(old)===JSON.stringify(x)){kept++;continue}
+      const take=(x.updatedAt||'')>(old.updatedAt||'')||
+        ((x.updatedAt||'')===(old.updatedAt||'')&&!!x.deletedAt);
+      if(take)updated++;else kept++}}
+  return{added,updated,kept}}
+/* BK-MODULE-END */
+async function bkCreate(cat,note){if(SHOT||dbFailed||!db)return null;
+  const pack=exportPack();const raw=JSON.stringify(pack);
+  const hash=sigHash(raw);
+  const metas=await bkAllMeta();
+  const latest=metas.find(m=>m.cat===cat);
+  if(latest&&latest.hash===hash&&cat!=='manual')return latest;
+  const meta={id:'bk'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+    cat,note:String(note||'').slice(0,120),at:Date.now(),hash,
+    size:new Blob([raw]).size,counts:bkCounts(pack),search:bkSearchText(pack),
+    appVersion:pack.appVersion||'',build:pack.build||0};
+  await bkPut(meta,pack);bkList=await bkAllMeta();
+  if(cat==='auto'){const keep=Math.max(1,+pref('bkKeep522','280')||280);
+    for(const id of bkRotateIds(bkList,keep))await bkDelete(id);
+    bkList=await bkAllMeta()}
+  markBackup();return meta}
+async function bkAutoCheck(){if(SHOT||dbFailed||!db||bkBusy)return;
+  if(pref('bkAuto522','1')==='0')return;
+  const freq=pref('bkFreq522','daily');
+  const lastDay=pref('bkLastAutoDay522','');
+  const gap=freq==='weekly'?7:freq==='monthly'?30:1;
+  if(lastDay&&daysBetween(lastDay,today)<gap){
+    if(pref('bkVer522','')!=='5.2.2'){setPref('bkVer522','5.2.2');
+      try{await bkCreate('preupgrade','升级到 5.2.2 前')}catch(e){}}
+    return}
+  bkBusy=true;
+  try{if(pref('bkVer522','')!=='5.2.2'){setPref('bkVer522','5.2.2');
+      await bkCreate('preupgrade','升级到 5.2.2 前')}
+    await bkCreate('auto','每日自动备份');
+    setPref('bkLastAutoDay522',today)}
+  catch(e){try{crashRecord('backup','自动备份失败：'+e.message)}catch(_){}}
+  finally{bkBusy=false}}
+function bkListHtml(){const rows=bkFilter(bkList,bkQ,bkCat);
+  if(!rows.length)return '<div class="empty">'+(bkList.length?'没有符合的备份，换个关键词或分类':'还没有备份，点上面立即备份一份')+'</div>';
+  return rows.map(m=>'<div class="note-card" data-act="bk-detail" data-id="'+m.id+'">'+
+    '<p><b>'+E(BK_CATS[m.cat]||m.cat)+'</b>'+(m.note?' · '+E(m.note):'')+'</p>'+
+    '<div class="task-meta">'+new Date(m.at).toLocaleString('zh-CN')+' · 任务 '+m.counts.tasks+
+    ' · 便签 '+m.counts.notes+' · 习惯 '+m.counts.habits+' · '+bkFmtSize(m.size)+'</div></div>').join('')}
+async function openBackupCenter(){try{bkList=await bkAllMeta()}catch(e){bkList=[];toast('备份库打开失败：'+e.message)}
+  openSheet('备份中心',()=>{const total=bkList.reduce((s,m)=>s+(m.size||0),0);
+    const autos=bkList.filter(m=>m.cat==='auto');
+    const keep=+pref('bkKeep522','280')||280,freq=pref('bkFreq522','daily');
+    const chip=(v,n)=>'<button class="chip '+(bkCat===v?'on':'')+'" data-act="bk-cat" data-id="'+v+'">'+n+'</button>';
+    const tab=(act,v,n,on)=>'<button class="tab '+(on?'on':'')+'" data-act="'+act+'" data-id="'+v+'">'+n+'</button>';
+    return '<p class="mut" style="font-size:12.5px;line-height:1.7">备份是独立快照，存在单独的备份库里：删任务、清回收站都不影响已存备份。'+
+    '应用内是明文快照，导出文件时可加密。卸载应用或清数据会删掉应用内备份，长期保存请导出/分享文件到别处。</p>'+
+    '<div class="set-row"><div style="flex:1;min-width:0"><div class="set-t">自动备份</div>'+
+    '<div class="set-d">'+(autos.length?'上次自动 '+new Date(autos[0].at).toLocaleString('zh-CN'):'还没自动备份过')+
+    ' · 共 '+bkList.length+' 份 · '+bkFmtSize(total)+'</div></div>'+
+    '<button class="switch '+(pref('bkAuto522','1')!=='0'?'on':'')+'" data-act="bk-auto-toggle"><i></i></button></div>'+
+    '<div class="field"><label>自动频率</label><div class="tabs">'+
+    tab('bk-freq','daily','每天',freq==='daily')+tab('bk-freq','weekly','每周',freq==='weekly')+
+    tab('bk-freq','monthly','每月',freq==='monthly')+'</div></div>'+
+    '<div class="field"><label>自动备份保留份数（超过才删最旧的自动备份，手动等其他分类不轮换）</label><div class="tabs">'+
+    [14,30,90,280].map(v=>tab('bk-keep',v,v+' 份',keep===v)).join('')+'</div>'+
+    '<p class="mut" style="font-size:11.5px;line-height:1.6;margin-top:6px">保留 280 份就是每天一份存大半年。份数越多占空间越大'+
+    (autos.length?'，按最近一份估算 280 份约 '+bkFmtSize((autos[0].size||0)*280):'')+
+    '；空间不够时备份会失败并记日志，不会删你的数据。手动备份和其他分类不计入轮换。</p></div>'+
+    '<div class="field"><label>手动备份备注（可空，方便以后搜索）</label>'+
+    '<input id="bk-note" placeholder="如 高数复习前"></div>'+
+    '<button class="btn-black" data-act="bk-manual" style="width:100%;padding:12px 0">立即备份一份</button>'+
+    '<div style="height:9px"></div><button class="btn-beige" data-act="bk-import-pick" style="width:100%;padding:12px 0">选择备份文件导入（先预览）</button>'+
+    '<div class="field" style="margin-top:12px"><label>导出当前数据为文件（口令至少 8 位，忘记无法找回）</label>'+
+    '<input id="data-pass" type="password" autocomplete="new-password" placeholder="加密导出口令"></div>'+
+    '<div class="row" style="gap:8px"><button class="btn-beige" data-act="export-enc" style="flex:1;padding:11px 0">加密导出</button>'+
+    '<button class="btn-beige" data-act="export-plain" style="flex:1;padding:11px 0">明文导出</button></div>'+
+    '<p class="mut" style="font-size:11.5px;margin-top:8px" id="data-status"></p>'+
+    '<div class="section-head"><span class="st">历史备份</span><span class="sm">'+bkList.length+' 份 · 可搜索</span></div>'+
+    '<div class="field"><input id="bk-search" placeholder="搜备注 / 日期 / 任务便签关键词" value="'+E(bkQ)+'"></div>'+
+    '<div class="chips-row">'+chip('all','全部')+Object.entries(BK_CATS).map(([v,n])=>chip(v,n)).join('')+'</div>'+
+    '<div id="bk-list">'+bkListHtml()+'</div>'+
+    '<button class="menurow" data-act="export-txt">导出清单 TXT</button>'+
+    '<button class="menurow" data-act="export-md">导出日记 Markdown</button>'+
+    '<button class="menurow" data-act="export-ics">导出日历 ICS</button>'})}
+async function openBackupDetail(id){const meta=bkList.find(m=>m.id===id);if(!meta)return;
+  openSheet('备份详情',()=>'<p style="line-height:1.8;font-size:13.5px"><b>'+E(BK_CATS[meta.cat]||meta.cat)+'</b> · '+
+    new Date(meta.at).toLocaleString('zh-CN')+'<br>任务 '+meta.counts.tasks+' · 便签 '+meta.counts.notes+
+    ' · 习惯 '+meta.counts.habits+' · '+bkFmtSize(meta.size)+
+    (meta.appVersion?'<br>备份时版本 '+E(meta.appVersion):'')+'</p>'+
+    '<div class="field"><label>备注</label><input id="bk-detail-note" value="'+E(meta.note||'')+'"></div>'+
+    '<button class="btn-beige" data-act="bk-note-save" data-id="'+id+'" style="width:100%;padding:11px 0">保存备注</button>'+
+    '<div style="height:9px"></div><button class="btn-black" data-act="bk-restore" data-id="'+id+'" style="width:100%;padding:12px 0">恢复这份备份（先预览）</button>'+
+    '<div class="field" style="margin-top:12px"><label>导出这份为文件（加密口令至少 8 位）</label>'+
+    '<input id="bk-pass" type="password" autocomplete="new-password" placeholder="加密导出口令"></div>'+
+    '<div class="row" style="gap:8px"><button class="btn-beige" data-act="bk-export-enc" data-id="'+id+'" style="flex:1;padding:11px 0">加密导出</button>'+
+    '<button class="btn-beige" data-act="bk-export" data-id="'+id+'" style="flex:1;padding:11px 0">明文导出/分享</button></div>'+
+    '<div style="height:12px"></div><button class="menurow danger" data-act="bk-del" data-id="'+id+'">删除这份备份（只删这一份）</button>')}
+function bkApplyPack(incoming,mode){if(mode==='replace'){
+    const next={};for(const g of GROUPS)next[g]=JSON.parse(JSON.stringify(safeArr(incoming[g])));
+    for(const k of Object.keys(incoming))
+      if(!GROUPS.includes(k)&&!['version','schema','appVersion','build','exportedAt'].includes(k))
+        next[k]=JSON.parse(JSON.stringify(incoming[k]));
+    db=normalizeDb(next);return{added:0,updated:0,kept:0}}
+  return mergeInto(incoming)}
+function openImportPreview(incoming,label){const d=bkDiff(incoming);
+  const stats=GROUPS.filter(g=>safeArr(incoming[g]).length)
+    .map(g=>g+' '+safeArr(incoming[g]).length).join(' · ');
+  bkPendingImport=incoming;
+  openSheet('导入预览',()=>'<p style="line-height:1.8;font-size:13.5px">'+E(label||'备份文件')+
+    '<br>文件内条目：'+E(stats||'无')+
+    '<br>合并结果预估：新增 <b>'+d.added+'</b> · 更新 <b>'+d.updated+'</b> · 保留 <b>'+d.kept+'</b>'+
+    '<br>合并：同 id 按更新时间取新，本机独有不删。整包替换：用这份备份完全覆盖当前数据，本机独有条目会没。'+
+    '<br>两种方式动手前都会先自动存一份「导入前」备份，恢复错了能退回来。</p>'+
+    '<button class="btn-black" data-act="bk-import-merge" style="width:100%;padding:12px 0">确认合并导入</button>'+
+    '<div style="height:9px"></div><button class="btn-beige danger" data-act="bk-import-replace" style="width:100%;padding:12px 0">整包替换（覆盖当前数据）</button>'+
+    '<div style="height:9px"></div><button class="btn-beige" data-act="sheet-back" style="width:100%;padding:12px 0">取消</button>')}
+async function bkDoImport(mode){if(!bkPendingImport)return;
+  if(mode==='replace'&&!confirm('整包替换会覆盖当前全部数据，确定？\n动手前会先存一份「导入前」备份。'))return;
+  try{await bkCreate('preimport',mode==='replace'?'整包替换前':'合并导入前');
+    const r=bkApplyPack(bkPendingImport,mode);bkPendingImport=null;
+    commit();closeAllSheets();render();
+    toast(mode==='replace'?'已整包替换，导入前备份已留底':
+      '合并完成：新增 '+r.added+' · 更新 '+r.updated+' · 保留 '+r.kept)}
+  catch(e){toast('导入失败：'+e.message)}}
+function bkImportPick(){const fp=$('#filepick');fp.removeAttribute('capture');
+  fp.multiple=false;fp.accept='.json,application/json';
+  fp.onchange=async()=>{const f=fp.files[0];if(!f)return;
+    try{let pack=JSON.parse(await f.text());
+      if(pack.encrypted){const p=($('#data-pass')||{}).value||'';
+        if(p.length>=8){pack=await unsealPack(pack,p)}
+        else{const enc=pack;
+          openSheet('加密备份',()=>'<p class="mut" style="font-size:12.5px;line-height:1.7">这是加密备份，填口令后继续，接着会先预览再导入。</p>'+
+            '<div class="field"><label>备份口令</label><input id="bk-import-pass" type="password" placeholder="至少 8 位"></div>'+
+            '<button class="btn-black" id="bk-import-unseal" style="width:100%;padding:12px 0">解密并预览</button>');
+          $('#bk-import-unseal').onclick=async()=>{try{
+            const plain=await unsealPack(enc,$('#bk-import-pass').value);
+            openImportPreview(normalizeDb(plain),f.name)}
+            catch(e){toast('解密失败，口令不对或文件损坏')} };
+          return}}
+      openImportPreview(normalizeDb(pack),f.name)}
+    catch(e){toast('导入失败：'+e.message)}};fp.click()}
 function openBin(){openSheet('回收站',()=>{
   const rows=[];for(const g of GROUPS)for(const x of db[g]||[])
     if(x.deletedAt&&Date.now()-Date.parse(x.deletedAt)<30*86400000)
@@ -2790,7 +3046,7 @@ function builtinPluginsHtml(){const b=backupState();
   return '<div class="section-head" style="margin-top:2px"><span class="st">内置本地插件</span>'+
     '<span class="sm">不联网 · 不占后台</span></div>'+
     card('课程表导入','粘贴或选 .ics/.csv/.txt，先预览去重再建任务，跳过已过去日期','plug-course','导入课表')+
-    card('备份提醒','间隔 '+(b.days?b.days+' 天':'已关')+' · '+(b.last?'上次备份 '+b.ago+' 天前':'从未导出过'),'open-backup-remind','设置提醒')+
+    card('备份中心','每天自动备份保留 280 份 · 历史搜索分类 · 导入先预览','open-backup-remind','打开备份中心')+
     card('形象工坊','自备照片选保留项拼头像/设定图提示词，一键复制去任意AI生成，零成本不联网','plug-avatar','打开工坊')+
     card('一句话解析','快速添加已加强：半小时后 / 明早 / 9点到11点 / 每天 / 每周一 / @地点 / 一个半小时','plug-quick-help','看示例')+
     '<div class="section-head"><span class="st">声明式插件</span><span class="sm">JSON · 最多 30 个</span></div>'}
@@ -2903,10 +3159,10 @@ function paintSheet(){const top=S.sheetStack[S.sheetStack.length-1];if(!top)retu
   $('#sheettitle').textContent=top.title;$('#sheetbody').innerHTML=top.renderFn();
   $('#sheetbody').scrollTop=0;$('#sheetwrap').classList.add('open');bindPage($('#sheetbody'));plPaintTime()}
 function refreshSheet(){if(S.sheetStack.length)paintSheet()}
-function closeSheet(){S.sheetStack.pop();
+function closeSheet(){purgeEmptyNotes();S.sheetStack.pop();
   if(S.sheetStack.length)paintSheet();
   else{$('#sheetwrap').classList.remove('open');if(db)render()}}
-function closeAllSheets(){const had=S.sheetStack.length;S.sheetStack=[];
+function closeAllSheets(){purgeEmptyNotes();const had=S.sheetStack.length;S.sheetStack=[];
   $('#sheetwrap').classList.remove('open');if(had&&db)render()}
 /* ===== 对外调用（4.7.6）：深链 / 分享接收 / 本地 API·MCP 式 JSON =====
    安全边界：默认关；开关关一律拒绝并提示；生成令牌后必须带对 token；
@@ -2946,11 +3202,9 @@ function extAddTask(d){
 function extAddNote(d){
   const text=String(d.text||d.raw||'');
   if(!text&&!d.title)return{ok:false,reason:'缺少 text'};
-  const n={id:uid(),title:String(d.title||''),raw:text,cat:String(d.cat||''),
-    pinned:!!d.pinned,type:'text',color:'',checklist:[],tags:Array.isArray(d.tags)?d.tags:[],
-    source:'对外调用',at:Date.now(),base:today,
-    updatedAt:new Date().toISOString(),deletedAt:null};
-  db.inbox.push(n);commit();closeAllSheets();S.page='notes';render();
+  const n=createNote('text',{title:String(d.title||''),raw:text,cat:String(d.cat||''),
+    pinned:!!d.pinned,tags:Array.isArray(d.tags)?d.tags:[],source:'对外调用'});
+  closeAllSheets();S.page='notes';S.noteQ='';S.noteCat='全部';render();
   toast('已存便签「'+noteTitle(n)+'」');
   return{ok:true,id:n.id,title:noteTitle(n)}}
 /* 5.0.4 对外读写全：查询走快照（extSnapshotData 同步原生文件供本地 API 读），
@@ -2974,7 +3228,7 @@ function extFocusView(){const remain=F.running&&!F.free&&F.endAt?
     remainSec:remain,elapsedSec:F.elapsed,boundTask:F.boundTask||'',
     boundTitle:bound?bound.title:''}}
 function extSnapshotData(){const todays=tasks().filter(t=>t.date===today&&!t.sample);
-  return{version:'5.2.0',build:50201,today,
+  return{version:'5.2.5',build:50206,today,
     header:{sub:'农历'+(lunar(today)?lunar(today).text:'')+' · '+ganzhi(today)},
     summary:{tasks:tasks().length,notes:live('inbox').length,
       habits:habitsAll().filter(h=>habitStatus(h)==='active').length,
@@ -3423,15 +3677,18 @@ const ACTIONS={
     '<button class="btn-black" data-act="focus-custom-go" style="width:100%;padding:11px 0">确定</button>'),
   'focus-custom-go':()=>{setFocusMinutes(+$('#focus-custom-v').value||25);closeSheet()},
   'focus-plus':()=>focusAdjust(5),'focus-minus':()=>focusAdjust(-5),
-  'focus-reset':()=>{clearInterval(F.timer);F.timer=null;F.running=false;F.elapsed=0;F.free=false;
+  'focus-reset':()=>{clearInterval(F.timer);F.timer=null;F.running=false;noisePauseAll();F.elapsed=0;F.free=false;
     F.remain=F.minutes*60;F.endAt=0;focusSaveRunning();paintFocus();focusBridge()},
   'focus-next':()=>{F.isBreak=!F.isBreak;setFocusMinutes(F.isBreak?5:25);paintFocus()},
   'free-focus':()=>{F.free=true;F.elapsed=0;F.isBreak=false;paintFocus();toast('自由专注：点播放开始正计时')},
   'focus-play':()=>focusToggle(),
-  'noise':id=>{if(id==='off'){noiseStop();if(customAudio)customAudio.pause();F.noise='off'}
-    else{if(customAudio)customAudio.pause();F.noise=id;noiseStart(id)}
+  'noise':id=>{if(id==='off'){if(F.noise!=='off')setPref('noiseLast521',F.noise);
+      noisePauseAll();F._noiseResume='';F.noise='off'}
+    else if(F.noise===id&&F.noiseOn&&noiseNodes){noiseStop();F._noiseResume=''}
+    else{if(customAudio)customAudio.pause();F.noise=id;setPref('noiseLast521',id);noiseStart(id)}
     const c=cfg37();c.pomo.noise=F.noise;saveCfg37(c);S._keepScroll=true;render()},
   'noise-auto':()=>{F.autoNoise=!F.autoNoise;const c=cfg37();c.pomo.auto=F.autoNoise;saveCfg37(c);
+    if(F.autoNoise&&F.running)noiseResumeForFocus();
     S._keepScroll=true;render()},
   'pl-open':()=>openPlaylist(),
   'pl-toggle':()=>plToggle(),
@@ -3477,6 +3734,8 @@ const ACTIONS={
   'open-notes':()=>go('notes'),
   'note-new':()=>openNoteEdit(null),'note-edit':id=>openNoteEdit(id),
   'today-note-toggle':id=>{S.todayNoteOpen=S.todayNoteOpen===id?'':id;S._keepScroll=true;render()},
+  'today-notes-all':()=>{S.todayNotesAll=!S.todayNotesAll;S._keepScroll=true;render()},
+  'note-filter-clear':()=>{S.noteQ='';S.noteCat='全部';render()},
   'note-cat':id=>{S.noteCat=id;S.fabOpen=false;render()},
   'note-share-one':id=>{const n=live('inbox').find(x=>x.id===id);if(n)shareText(
     noteTitle(n)+'\n\n'+[n.raw,n.transcript,safeArr(n.checklist).map(x=>(x.done?'☑ ':'☐ ')+x.text).join('\n'),n.ocr].filter(Boolean).join('\n'),noteTitle(n))},
@@ -3487,9 +3746,9 @@ const ACTIONS={
     fp.onchange=async()=>{const f=fp.files[0];if(!f)return;const txt=await f.text();let n=0;
       try{if(/\.json$/i.test(f.name)){const d=JSON.parse(txt);const rows=Array.isArray(d)?d:safeArr(d&&(d.notes||d.inbox));
           for(const r of rows){if(!r||typeof r!=='object')continue;const raw=String(r.raw||r.text||r.content||r.body||'');if(!raw)continue;
-            db.inbox.push({id:uid(),title:r.title||'',raw,cat:r.cat||r.category||'',pinned:!!r.pinned,source:'系统便签导入',at:Date.now(),base:today,updatedAt:new Date().toISOString(),deletedAt:null});n++}}
+            createNote('text',{title:r.title||'',raw,cat:r.cat||r.category||'',pinned:!!r.pinned,source:'系统便签导入'});n++}}
         else{for(const part of txt.split(/\n---+\n|\n(?=# )/)){const raw=part.replace(/^#\s*/,'').trim();if(!raw)continue;
-            db.inbox.push({id:uid(),title:'',raw,cat:'',pinned:false,source:'系统便签导入',at:Date.now(),base:today,updatedAt:new Date().toISOString(),deletedAt:null});n++}}
+            createNote('text',{raw,source:'系统便签导入'});n++}}
         commit();render();toast('已导入便签 '+n+' 条')}catch(e){toast('导入失败：'+e.message)}};fp.click()},
   'dailyyou-export':()=>dailyYouExport(),
   'dailyyou-import':()=>{const fp=$('#filepick');fp.accept='.json,.csv,application/json,text/csv';
@@ -3517,8 +3776,7 @@ const ACTIONS={
       question:'',feelings:[],body:'',photos:[],tags:[],updatedAt:new Date().toISOString(),deletedAt:null};db.moods.push(m)}
     m.score=score;stamp(m);commit();refreshSheet();toast('心情已记录')},
   'note-add':()=>{const v=$('#note-new').value.trim();if(!v)return;
-    db.inbox.push({id:uid(),raw:v,source:'便签',at:Date.now(),base:today,updatedAt:new Date().toISOString(),deletedAt:null});
-    commit();refreshSheet();toast('已存为便签')},
+    createNote('text',{raw:v,source:'便签'});refreshSheet();toast('已存为便签')},
   'note-task':id=>{const n=live('inbox').find(x=>x.id===id);if(!n)return;
     const t=parseQuick(n.raw,n.base||today);
     db.tasks.push({id:uid(),title:t.title.slice(0,180),notes:'',list:t.list,date:t.date,time:t.time,endTime:'',
@@ -3594,7 +3852,16 @@ const ACTIONS={
       bridgePrompt('rixu.floating',!on?'1':'0')}
     S._keepScroll=true;render();
     toast(!on?(isAndroid?'快捷侧边栏已请求开启（需悬浮窗权限）':'已开（网页版无侧边栏，安卓宿主生效）'):'快捷侧边栏已关')},
-  'comp-img':id=>{const c=comp519Cfg();c.img=id;c.custom='';comp519Save(c);commit();S._keepScroll=true;render();toast('挂件形象已切换，三处同步')},
+  'comp-style':id=>{if(!COMP_POSES[id])return;const c=comp519Cfg();c.style=id;c.custom='';
+    if(!COMP_POSES[id].some(x=>x[0]===c.pose))c.pose=id==='pixel'?'idle':'happy';
+    comp519Save(c);commit();S._keepScroll=true;render();toast('挂件风格已切换为'+(id==='pixel'?'像素':'人形')+'，三处同步')},
+  'comp-pose':id=>{const c=comp519Cfg();if(!COMP_POSES[c.style].some(x=>x[0]===id))return;
+    /* 5.2.5: 手动点选必须立刻生效。旧版 autoState 默认开，专注中/深夜时
+       comp519Pose 强制 work/sleep，点了像没切换。手动选=固定该姿态并关状态表情。 */
+    c.pose=id;c.custom='';c.autoState=false;comp519Save(c);commit();S._keepScroll=true;render();
+    toast('挂件已固定为「'+(COMP_POSES[c.style].find(x=>x[0]===id)||[])[1]+'」姿态，三处同步')},
+  'comp-autostate':()=>{const c=comp519Cfg();c.autoState=!c.autoState;comp519Save(c);commit();S._keepScroll=true;render();toast(c.autoState?'状态表情已开':'状态表情已关，固定所选姿态')},
+  'comp-edge':id=>{const c=comp519Cfg();c.edge=id;comp519Save(c);commit();S._keepScroll=true;render();toast('挂件已挂到'+({left:'左边缘',right:'右边缘',top:'上边缘'}[id]))},
   'comp-custom':()=>comp519Pick(),
   'comp-custom-clear':()=>{const c=comp519Cfg();c.custom='';comp519Save(c);commit();S._keepScroll=true;render();toast('已恢复内置形象')},
   'comp-action':id=>{const c=comp519Cfg();c.action=id;comp519Save(c);commit();S._keepScroll=true;render()},
@@ -3653,7 +3920,7 @@ const ACTIONS={
     setPref('sysClockSync471',on?'0':'1');
     if(on)sysClockDismissAll();else sysClockSync(true);
     S._keepScroll=true;render();
-    toast(on?'已关同步（已尝试删除同步过的系统闹钟）':'已开同步到系统闹钟')},
+    toast(on?'已关系统闹钟同步（旧版写进时钟的需在时钟里手动删）':'已开静默提醒，不打开系统时钟')},
   'sysclock-now':()=>{sysClockSync(true);S._keepScroll=true;render()},
   'calsync':()=>{const on=pref('calSync472')!=='0';
     setPref('calSync472',on?'0':'1');
@@ -3697,14 +3964,47 @@ const ACTIONS={
     try{await navigator.clipboard.writeText(id==='en'?pr.en:pr.cn);toast('提示词已复制，连同照片发给AI生成')}
     catch(e){toast('复制失败，长按提示词手动复制')}},
   'av-save':()=>{const pr=avPrompt();
-    const _o=live('inbox').map(x=>x.order35).filter(x=>Number.isFinite(x));
-    db.inbox.push({id:uid(),title:'形象工坊提示词',raw:pr.cn+'\n\n'+pr.en,cat:'',pinned:false,type:'text',color:'',
-      checklist:[],tags:[],source:'形象工坊',order35:_o.length?Math.min(..._o)-1:0,
-      at:Date.now(),base:today,updatedAt:new Date().toISOString(),deletedAt:null});
-    commit();toast('已存到便签')},
-  'open-backup-remind':()=>openBackupRemind(),
+    createNote('text',{title:'形象工坊提示词',raw:pr.cn+'\n\n'+pr.en,source:'形象工坊'});
+    toast('已存到便签')},
+  'open-backup-remind':()=>openBackupCenter(),
   'backup-days':id=>{setPref('backupRemind479',id);commit();refreshSheet();
     toast(+id?'备份提醒：每 '+id+' 天':'备份提醒已关')},
+  'bk-auto-toggle':()=>{const on=pref('bkAuto522','1')!=='0';setPref('bkAuto522',on?'0':'1');
+    refreshSheet();toast(on?'自动备份已关':'自动备份已开，每天一份');if(!on)idleTask('bkAuto',bkAutoCheck)},
+  'bk-freq':id=>{setPref('bkFreq522',id);refreshSheet()},
+  'bk-keep':async id=>{setPref('bkKeep522',id);
+    try{bkList=await bkAllMeta();for(const x of bkRotateIds(bkList,+id))await bkDelete(x);
+      bkList=await bkAllMeta()}catch(e){}
+    refreshSheet();toast('自动备份保留 '+id+' 份，超过才删最旧的')},
+  'bk-cat':id=>{bkCat=id;refreshSheet()},
+  'bk-manual':async()=>{try{const note=($('#bk-note')||{}).value||'';
+      await bkCreate('manual',note);refreshSheet();toast('已备份一份（手动）')}
+    catch(e){toast('备份失败：'+e.message)}},
+  'bk-detail':id=>openBackupDetail(id),
+  'bk-note-save':async id=>{const m=bkList.find(x=>x.id===id);if(!m)return;
+    m.note=String(($('#bk-detail-note')||{}).value||'').slice(0,120);
+    try{await bkUpdateMeta(m);toast('备注已保存')}catch(e){toast('保存失败：'+e.message)}},
+  'bk-del':async id=>{if(!confirm('删除这份备份？只删这一份，其他备份和当前数据不动。'))return;
+    try{await bkDelete(id);bkList=await bkAllMeta();closeSheet();refreshSheet();toast('已删除这份备份')}
+    catch(e){toast('删除失败：'+e.message)}},
+  'bk-restore':async id=>{try{const pack=await bkGetPack(id);
+      if(!pack){toast('这份备份读不出来');return}
+      const m=bkList.find(x=>x.id===id);
+      openImportPreview(normalizeDb(JSON.parse(JSON.stringify(pack))),
+        '恢复备份：'+(m?(BK_CATS[m.cat]+' '+new Date(m.at).toLocaleString('zh-CN')):id))}
+    catch(e){toast('恢复失败：'+e.message)}},
+  'bk-export':async id=>{try{const pack=await bkGetPack(id);const m=bkList.find(x=>x.id===id);
+      downloadFile(JSON.stringify(pack,null,2),
+        '日序手记备份-'+(m?BK_CATS[m.cat]:'')+'-'+iso(new Date(m?m.at:Date.now()))+'.json');
+      toast('已导出这份备份')}catch(e){toast('导出失败：'+e.message)}},
+  'bk-export-enc':async id=>{const p=($('#bk-pass')||{}).value||'';
+    if(p.length<8){toast('口令至少 8 位');return}
+    try{const pack=await bkGetPack(id);const sealed=await sealPack(JSON.stringify(pack),p);
+      downloadFile(JSON.stringify(sealed),'日序手记-加密备份-'+today+'.json');toast('加密备份已导出')}
+    catch(e){toast('加密导出失败：'+e.message)}},
+  'bk-import-pick':()=>bkImportPick(),
+  'bk-import-merge':()=>bkDoImport('merge'),
+  'bk-import-replace':()=>bkDoImport('replace'),
   'plug-quick-help':()=>openSheet('一句话解析 · 本地插件',()=>
     '<div style="line-height:1.9;font-size:14px">'+
     '<p>在底部快速添加里直接打，解析结果会显示在输入框下方：</p>'+
@@ -3738,28 +4038,13 @@ const ACTIONS={
     catch(e){$('#data-status').textContent='加密失败：'+e.message}},
   'export-plain':()=>{downloadFile(JSON.stringify(exportPack(),null,2),'日序手记-备份-'+today+'.json');
     markBackup();toast('明文备份已导出（不含密钥）')},
-  'import-pick':()=>{const fp=$('#filepick');fp.accept='.json,application/json';
-    fp.onchange=async()=>{const f=fp.files[0];if(!f)return;
-      try{let pack=JSON.parse(await f.text());
-        if(pack.encrypted){const p=$('#data-pass').value;
-          if(!p){$('#data-status').textContent='这是加密备份，先填口令再选文件';return}
-          pack=await unsealPack(pack,p)}
-        const incoming=normalizeDb(pack);
-        const stats={};for(const g of GROUPS)stats[g]=(incoming[g]||[]).length;
-        openSheet('合并导入预览',()=>'<p style="line-height:1.8;font-size:13.5px">文件内条目：'+
-          GROUPS.filter(g=>stats[g]).map(g=>g+' '+stats[g]).join(' · ')+
-          '<br>合并规则：同 id 按 updatedAt 取新，未知字段保留；本机独有条目不删。</p>'+
-          '<div class="formfoot"><button class="btn-beige" data-act="sheet-back">取消</button>'+
-          '<button class="btn-black" id="import-go">确认合并</button></div>');
-        $('#import-go').onclick=()=>{const r=mergeInto(incoming);commit();closeAllSheets();render();
-          toast('合并完成：新增 '+r.added+' · 更新 '+r.updated+' · 保留 '+r.kept)};
-      }catch(e){const st=$('#data-status');if(st)st.textContent='导入失败：'+e.message;else toast('导入失败：'+e.message)}};
-    fp.click()},
+  'import-pick':()=>bkImportPick(),
   'bin-restore':id=>{const[g,xid]=id.split(':');const x=(db[g]||[]).find(v=>v.id===xid);
     if(x){x.deletedAt=null;stamp(x);commit();refreshSheet();render();toast('已恢复')}},
-  'bin-purge':id=>{const[g,xid]=id.split(':');const x=(db[g]||[]).find(v=>v.id===xid);
-    if(x){const keep={id:x.id,updatedAt:x.updatedAt,deletedAt:x.deletedAt};
-      db[g][db[g].indexOf(x)]=keep;commit();refreshSheet();toast('内容已彻底删除（墓碑保留）')}},
+  'bin-purge':async id=>{const[g,xid]=id.split(':');const x=(db[g]||[]).find(v=>v.id===xid);
+    if(x){try{await bkCreate('predelete','彻底删除前')}catch(e){}
+      const keep={id:x.id,updatedAt:x.updatedAt,deletedAt:x.deletedAt};
+      db[g][db[g].indexOf(x)]=keep;commit();refreshSheet();toast('内容已彻底删除（删除前备份已留底）')}},
   'plug-make':()=>openSheet('制作插件',()=>'<form id="plugform">'+
     '<div class="field"><label>标题</label><input name="title" required maxlength="30" placeholder="如 喝水一杯"></div>'+
     '<div class="field"><label>类型</label><select name="type">'+Object.entries(PLUG_TYPES).map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select></div>'+
@@ -3824,7 +4109,7 @@ const ACTIONS={
   'search-feat':id=>{closeAllSheets();
     ({today:()=>go('today'),list:()=>go('list'),habit:()=>go('habit'),notes:()=>go('notes'),focus:()=>go('focus'),settings:()=>go('settings'),
       count:()=>openCountdowns(),cal:()=>openCalendar(),
-      plug:()=>openPlugins(),course:()=>openCourseImport(),backup:()=>openBackupRemind(),bin:()=>openBin(),data:()=>openData()}[id]||(()=>{}))()},
+      plug:()=>openPlugins(),course:()=>openCourseImport(),backup:()=>openBackupCenter(),bin:()=>openBin(),data:()=>openData()}[id]||(()=>{}))()},
 };
 document.addEventListener('click',e=>{S._userAct=Date.now();if(Date.now()<S._suppressClick)return;
   const el=e.target.closest('[data-act]');if(!el)return;
@@ -3832,6 +4117,8 @@ document.addEventListener('click',e=>{S._userAct=Date.now();if(Date.now()<S._sup
 $('#sheetwrap').addEventListener('click',e=>{if(e.target.id==='sheetwrap')closeSheet()});
 /* 页面内绑定：字体滑杆/音量/陪伴者名/拖红点/旋钮/任务滑动长按 */
 function bindPage(root){const q=sel=>root?root.querySelector(sel):$(sel);
+  const bks=q('#bk-search');if(bks)bks.addEventListener('input',()=>{bkQ=bks.value;
+    const box=q('#bk-list');if(box){box.innerHTML=bkListHtml();bindPage(box)}});
   const qq=sel=>root?[...root.querySelectorAll(sel)]:$$(sel);
   const fr=q('#font-range');if(fr)fr.addEventListener('input',()=>{
     setPref('fontScale43',fr.value);q('#font-pct').textContent=fr.value+'%';applyAppearance();
@@ -4073,22 +4360,18 @@ function sysClockItems(){const items=[];
     items.push({label:'日序手记·习惯·'+h.text,hour:+h.alarm35.slice(0,2),
       minute:+h.alarm35.slice(3,5),days:[1,2,3,4,5,6,7]})}
   return items.slice(0,30)}
-function sysClockSync(force){if(!isAndroid||pref('sysClockSync471')==='0')return;
-  try{const items=sysClockItems(),sig=sigHash(JSON.stringify(items));
-    if(!force&&pref('sysClockSig')===sig)return;
-    const old=safeArr(JSON.parse(pref('sysClockLabels','[]')));
-    const labels=items.map(x=>x.label);
-    const dismiss=old.filter(l=>!labels.includes(l));
-    const r=bridgePrompt('rixu.sysalarm',JSON.stringify({alarms:items,dismiss}));
-    setPref('sysClockSig',sig);setPref('sysClockLabels',JSON.stringify(labels));
-    setPref('sysClockState','已同步 '+items.length+' 条 · '+new Date().toTimeString().slice(0,5));
-    if(force)toast('已同步 '+items.length+' 条到系统时钟'+(r?'':'（宿主未返回）'))}catch(e){}}
-function sysClockDismissAll(){if(!isAndroid)return;try{
-  const old=safeArr(JSON.parse(pref('sysClockLabels','[]')));
-  if(old.length)bridgePrompt('rixu.sysalarm',JSON.stringify({alarms:[],dismiss:old}));
-  bridgePrompt('rixu.systimer',JSON.stringify({seconds:0,label:'日序手记专注'}));
+function sysClockSync(force){/* 5.2.2：不再往系统时钟写闹钟。
+   ACTION_SET_ALARM/DISMISS 在 ColorOS 上会打开时钟界面（SKIP_UI 不生效），
+   专注关闭、切页面同步时都会误开。提醒改走原生 AlarmManager 静默登记
+   （syncAlarms 的 rixu.alarm，setAlarmClock 只登记不弹界面），到点自有通知响。
+   旧版已写进系统时钟的闹钟无静默删除接口，只能用户在时钟里手动删，不假装已删。 */
+  if(!isAndroid)return;
+  setPref('sysClockSig','');setPref('sysClockLabels','[]');
+  setPref('sysClockState','静默提醒 · 不打开系统时钟');
+  if(force)toast('提醒已静默登记，不会打开系统时钟')}
+function sysClockDismissAll(){if(!isAndroid)return;
   setPref('sysClockLabels','[]');setPref('sysClockSig','');
-  setPref('sysClockState','已取消同步')}catch(e){}}
+  setPref('sysClockState','静默提醒 · 不打开系统时钟')}
 /* 系统日历双向同步（4.7.3）：专用日历「日序手记」+ 用户选的其他日历 ↔ 日序。
    系统事件无公开 lastModified：用基线签名判哪边变了；两边都变记冲突日志，
    以本地 updatedAt 与上次同步时刻比较近似最后修改（本地编辑在同步窗口内优先）。
@@ -4538,8 +4821,7 @@ if(nativeHost())nativeHost().addEventListener('message',e=>{const m=e.data;
     else if(ref==='focus')go('focus')}
   else if(m.startsWith('deeplink:')){handleDeepLink(m.slice(9))}
   else if(m.startsWith('share:')){handleDeepLink({shareText:m.slice(6)})}
-  else if(m.startsWith('ocr:')){db.inbox.push({id:uid(),raw:m.slice(4),source:'图片识别',at:Date.now(),base:today,
-    updatedAt:new Date().toISOString(),deletedAt:null});commit();toast('识别文字已存为便签')}
+  else if(m.startsWith('ocr:')){createNote('text',{raw:m.slice(4),source:'图片识别'});render();toast('识别文字已存为便签')}
   else if(m.startsWith('ocr-error:'))toast('图片识别失败：'+m.slice(10))});
 /* ================= 截图演示数据（?shot=1，不落盘） ================= */
 function shotPlugins(){return[{version:1,id:'water',title:'喝水一杯',type:'add',text:'喝一杯水',permissions:['tasks.add'],paid:false,enabled:true},
@@ -4587,6 +4869,7 @@ function shotData(){const out={};for(const g of GROUPS)out[g]=[];
       '<div class="skel" style="height:86px"></div><div class="skel" style="height:180px"></div>';
     renderQuick()}catch(e){}
   await loadDb();
+  try{purgeEmptyNotes()}catch(e){}
   comp519Bind();renderComp519();
   focusInit();applyAppearance();renderQuick();
   const q=new URLSearchParams(location.search);
@@ -4620,11 +4903,11 @@ function shotData(){const out={};for(const g of GROUPS)out[g]=[];
   if(F.running){clearInterval(F.timer);F.timer=setInterval(focusTick,1000)}
   setInterval(()=>{checkDay();
     idleTask('reminders',checkReminders);
-    idleTask('calSync',()=>calSyncAuto(false))},30000);
+    idleTask('calSync',()=>calSyncAuto(false));idleTask('bkAuto',bkAutoCheck)},30000);
   setTimeout(()=>idleTask('crashToast',()=>{const a=crashLog();
     const nat=isAndroid?bridgePrompt('rixu.crashlog'):'';
     if(a.length||nat)toast('上次有崩溃记录，设置-稳定性里可看原因')}),3500);
-  setTimeout(()=>idleTask('reminders',checkReminders),4000);setTimeout(checkBackupReminder,3000);
+  setTimeout(()=>idleTask('reminders',checkReminders),4000);setTimeout(()=>idleTask('bkAuto',bkAutoCheck),3000);
   /* 5.0 启动后台任务错峰：首屏先稳，同步逐件空闲跑 */
   setTimeout(()=>{idleTask('nativePull',nativePull);
     idleTask('focusBridge',focusBridge);

@@ -39,7 +39,7 @@
 </p>
 <p align="center"><img src="screenshots/desktop.png" width="82%" alt="电脑今日页"></p>
 
-> 截图全部使用示例数据，不含真实任务与账户余额。素材来源见 [docs/ASSETS.md](docs/ASSETS.md)。当前版本 **4.1.0**（build 40100，schema v7）。
+> 截图全部使用示例数据，不含真实任务与账户余额。素材来源见 [docs/ASSETS.md](docs/ASSETS.md)。当前版本 **5.2.5**（build 50206，schema v7；Windows 安装包仍为 5.2.0）。
 
 ## 功能一览
 
