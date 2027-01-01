@@ -3,7 +3,7 @@
 感谢你愿意让日序手记变得更好！欢迎 Issue 建议、Bug 反馈与 Pull Request。
 
 ## 提建议 / 报 Bug
-- 先搜一下已有 [Issues](https://github.com/yuwenlei9/rixu/issues)，避免重复。
+- 先搜一下已有 [Issues](https://github.com/yuwayao9/rixu-shouji/issues)，避免重复。
 - Bug 请用 Bug 模板，写清版本、设备、复现步骤；截图请打码个人信息与密钥。
 - 功能建议请说明使用场景：你想解决什么问题，而不只是想要什么按钮。
 - 安全漏洞请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开 Issue。

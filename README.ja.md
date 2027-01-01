@@ -1,15 +1,15 @@
 <p align="center"><img src="docs/banner.svg" alt="Rixu" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuwenlei9/rixu?style=flat-square&color=2563eb"></a>
-  <a href="https://github.com/yuwenlei9/rixu/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/yuwenlei9/rixu/total?style=flat-square&color=10b981"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuwayao9/rixu-shouji?style=flat-square&color=2563eb"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/yuwayao9/rixu-shouji/total?style=flat-square&color=10b981"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%20%7C%20Windows%20%7C%20Web-44403c?style=flat-square">
   <img alt="Offline first" src="https://img.shields.io/badge/offline--first-no%20account-f59e0b?style=flat-square">
   <a href="LICENSE"><img alt="License CC BY-NC 4.0" src="https://img.shields.io/badge/license-CC%20BY--NC%204.0-78716c?style=flat-square"></a>
-  <a href="https://github.com/yuwenlei9/rixu/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/yuwenlei9/rixu?style=flat-square&color=f5c542"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/yuwayao9/rixu-shouji?style=flat-square&color=f5c542"></a>
 </p>
 
-<p align="center"><a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="ダウンロード" src="https://img.shields.io/badge/%E2%AC%87%20ダウンロード-Android%20%2F%20Windows-2563eb?style=for-the-badge"></a></p>
+<p align="center"><a href="https://github.com/yuwayao9/rixu-shouji/releases/latest"><img alt="ダウンロード" src="https://img.shields.io/badge/%E2%AC%87%20ダウンロード-Android%20%2F%20Windows-2563eb?style=for-the-badge"></a></p>
 
 # 日序 Rixu
 
@@ -91,4 +91,4 @@ macOS／Linux／iOS／HarmonyOS版、PWAオフライン対応、プラグイン�
 
 ## ライセンス
 
-[CC BY-NC 4.0](LICENSE) © 2026 yun (yuwenlei9)。個人利用その他の非商用目的での使用・改変・共有は、出典表示を条件に許可されます。**作者の事前の書面による同意なく、販売、有料サービス、商用製品への組み込みなど、いかなる商用利用も禁止します。** **商用ライセンス**は本リポジトリのIssuesから作者へ連絡してください（タイトルに「商用授权」）。書面合意まではいかなる商用権も付与されません。**名称「日序」／「Rixu」、アプリアイコン、相棒キャラクター「尤诺」のアートワークはライセンス対象外です。** 再配布する派生版は名称とアイコンを変更し、作者の推奨を暗示してはなりません。
+[CC BY-NC 4.0](LICENSE) © 2026 yun (yuwayao9)。個人利用その他の非商用目的での使用・改変・共有は、出典表示を条件に許可されます。**作者の事前の書面による同意なく、販売、有料サービス、商用製品への組み込みなど、いかなる商用利用も禁止します。** **商用ライセンス**は本リポジトリのIssuesから作者へ連絡してください（タイトルに「商用授权」）。書面合意まではいかなる商用権も付与されません。**名称「日序」／「Rixu」、アプリアイコン、相棒キャラクター「尤诺」のアートワークはライセンス対象外です。** 再配布する派生版は名称とアイコンを変更し、作者の推奨を暗示してはなりません。

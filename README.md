@@ -1,12 +1,12 @@
 <p align="center"><img src="docs/banner.svg" alt="日序手记 — 高效、简洁可靠、可玩性高" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuwenlei9/rixu?style=flat-square&color=2563eb"></a>
-  <a href="https://github.com/yuwenlei9/rixu/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/yuwenlei9/rixu/total?style=flat-square&color=10b981"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/yuwayao9/rixu-shouji?style=flat-square&color=2563eb"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/yuwayao9/rixu-shouji/total?style=flat-square&color=10b981"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%20%7C%20Windows%20%7C%20Web-44403c?style=flat-square">
   <img alt="Offline first" src="https://img.shields.io/badge/offline--first-no%20account-f59e0b?style=flat-square">
   <a href="LICENSE"><img alt="License CC BY-NC 4.0" src="https://img.shields.io/badge/license-CC%20BY--NC%204.0-78716c?style=flat-square"></a>
-  <a href="https://github.com/yuwenlei9/rixu/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/yuwenlei9/rixu?style=flat-square&color=f5c542"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/yuwayao9/rixu-shouji?style=flat-square&color=f5c542"></a>
 </p>
 
 <p align="center"><b>中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a></p>
@@ -17,8 +17,8 @@
 <p align="center"><small>原名「日序」，2026-12-27 起改名「日序手记」（与更早发布的同名应用区分）；包名与数据不变，覆盖升级数据保留。</small></p>
 
 <p align="center">
-  <a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="下载 Android APK" src="https://img.shields.io/badge/%E2%AC%87%20Android%20APK-%E4%B8%8B%E8%BD%BD-2563eb?style=for-the-badge"></a>
-  <a href="https://github.com/yuwenlei9/rixu/releases/latest"><img alt="下载 Windows 安装包" src="https://img.shields.io/badge/%E2%AC%87%20Windows-%E4%B8%8B%E8%BD%BD-10b981?style=for-the-badge"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/releases/latest"><img alt="下载 Android APK" src="https://img.shields.io/badge/%E2%AC%87%20Android%20APK-%E4%B8%8B%E8%BD%BD-2563eb?style=for-the-badge"></a>
+  <a href="https://github.com/yuwayao9/rixu-shouji/releases/latest"><img alt="下载 Windows 安装包" src="https://img.shields.io/badge/%E2%AC%87%20Windows-%E4%B8%8B%E8%BD%BD-10b981?style=for-the-badge"></a>
   <a href="src/index.html"><img alt="单文件网页版" src="https://img.shields.io/badge/%E7%BD%91%E9%A1%B5%E7%89%88-%E5%8D%95%E6%96%87%E4%BB%B6-f59e0b?style=for-the-badge"></a>
 </p>
 
@@ -175,7 +175,7 @@
 
 ## 许可证
 
-本项目采用 [CC BY-NC 4.0](LICENSE)（署名—非商业性使用）许可证。允许个人及非商业用途使用、修改和分享（须署名）；**未经作者 yun (yuwenlei9) 事前书面同意，禁止任何商业使用**，包括销售、收费服务或商业产品集成。**商用授权**请通过本仓库 Issues 联系作者（标题注明「商用授权」），未达成书面协议前不授予任何商业权利。**名称「日序手记」/「Rixu」、应用图标与陪伴形象「尤诺」不在授权范围内**，再分发的派生版本须更换名称与图标、不得暗示作者背书。欢迎提 Issue 反馈。
+本项目采用 [CC BY-NC 4.0](LICENSE)（署名—非商业性使用）许可证。允许个人及非商业用途使用、修改和分享（须署名）；**未经作者 yun (yuwayao9) 事前书面同意，禁止任何商业使用**，包括销售、收费服务或商业产品集成。**商用授权**请通过本仓库 Issues 联系作者（标题注明「商用授权」），未达成书面协议前不授予任何商业权利。**名称「日序手记」/「Rixu」、应用图标与陪伴形象「尤诺」不在授权范围内**，再分发的派生版本须更换名称与图标、不得暗示作者背书。欢迎提 Issue 反馈。
 
 ## 致谢
 
